@@ -586,7 +586,7 @@ def test_every_key_the_driver_offers_is_one_both_adapters_press():
 def test_the_driver_takes_over_unless_turned_off(monkeypatch):
     monkeypatch.delenv("CLICKER_DRIVER", raising=False)
     monkeypatch.delenv("CLICKER_DRIVER_STEPS", raising=False)
-    assert config.Config.settings().driver_budget == 20
+    assert config.Config.settings().driver_budget == 30
     monkeypatch.setenv("CLICKER_DRIVER", "0")
     assert config.Config.settings().driver_budget == 0
     monkeypatch.setenv("CLICKER_DRIVER", "1")

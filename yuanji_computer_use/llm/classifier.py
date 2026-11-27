@@ -197,7 +197,8 @@ class Classifier:
 
         Three rows of events each end in a 'Buy'. The label says nothing about which; the row does,
         and the row is a fact the layout holds, so the code reads it and hands it over. `limit`
-        keeps a criterion short; None takes the whole row, for a line that has to identify it.
+        keeps a criterion short by keeping the nearest neighbours, not the leftmost of a long row;
+        None takes the whole row, for a line that has to identify it.
         """
         counts = Counter(it.text for it in items)
         out: dict[int, list[str]] = {}
@@ -205,9 +206,11 @@ class Classifier:
             if counts[it.text] < 2:
                 continue
             cy, half = it.center[1], max(1.0, it.y2 - it.y1) / 2
-            mates = sorted((o for o in items if o is not it and abs(o.center[1] - cy) < half), key=lambda o: o.x1)
+            mates = [o for o in items if o is not it and abs(o.center[1] - cy) < half]
+            if limit is not None:
+                mates = sorted(mates, key=lambda o: (abs(o.center[0] - it.center[0]), o.x1))[:limit]
             if mates:
-                out[it.index] = [o.text for o in mates[:limit]]
+                out[it.index] = [o.text for o in sorted(mates, key=lambda o: o.x1)]
         return out
 
     @staticmethod

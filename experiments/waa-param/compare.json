@@ -1,0 +1,423 @@
+{
+  "summary": {
+    "A": {
+      "n": 30,
+      "mean30": 0.4,
+      "mean10": 0.4,
+      "ones": 12,
+      "zeros": 18,
+      "aborted": 15,
+      "low_conf": 1,
+      "nothing": 0,
+      "driver_done": 7,
+      "mean_steps": 10.93,
+      "mean_clf": 6.1,
+      "mean_drv": 5.7,
+      "outcomes": {
+        "low confidence": 1,
+        "done": 7,
+        "aborted (WAA step limit)": 15,
+        "driver done": 5,
+        "driver gave up": 1,
+        "driver stalled": 1
+      },
+      "min_confidence": "0.3",
+      "driver_steps": 15,
+      "max_steps": 15
+    },
+    "B": {
+      "n": 30,
+      "mean30": 0.4667,
+      "mean10": 0.6,
+      "ones": 14,
+      "zeros": 16,
+      "aborted": 4,
+      "low_conf": 1,
+      "nothing": 4,
+      "driver_done": 15,
+      "mean_steps": 14.27,
+      "mean_clf": 5.93,
+      "mean_drv": 9.23,
+      "outcomes": {
+        "low confidence": 1,
+        "done": 5,
+        "aborted (WAA step limit)": 4,
+        "driver done": 12,
+        "driver gave up": 2,
+        "nothing helps": 4,
+        "stalled": 1,
+        "driver failed": 1
+      },
+      "min_confidence": "0.3",
+      "driver_steps": "30",
+      "max_steps": 30
+    },
+    "C": {
+      "n": 30,
+      "mean30": 0.5667,
+      "mean10": 0.6,
+      "ones": 17,
+      "zeros": 13,
+      "aborted": 8,
+      "low_conf": 2,
+      "nothing": 0,
+      "driver_done": 17,
+      "mean_steps": 8.93,
+      "mean_clf": 3.4,
+      "mean_drv": 7.0,
+      "outcomes": {
+        "low confidence": 2,
+        "done": 3,
+        "driver done": 15,
+        "aborted (WAA step limit)": 8,
+        "driver gave up": 2
+      },
+      "min_confidence": "0.5",
+      "driver_steps": "15",
+      "max_steps": 15
+    },
+    "D": {
+      "n": 30,
+      "mean30": 0.6667,
+      "mean10": 0.7,
+      "ones": 20,
+      "zeros": 10,
+      "aborted": 5,
+      "low_conf": 1,
+      "nothing": 0,
+      "driver_done": 20,
+      "mean_steps": 14.83,
+      "mean_clf": 4.0,
+      "mean_drv": 12.6,
+      "outcomes": {
+        "done": 4,
+        "driver done": 19,
+        "aborted (WAA step limit)": 5,
+        "driver gave up": 1,
+        "low confidence": 1
+      },
+      "min_confidence": "0.5",
+      "driver_steps": "30",
+      "max_steps": 30
+    }
+  },
+  "flips": {
+    "B": {
+      "up": [
+        [
+          "file_explorer/b8ab0ae1-d2b4-4e6f-b609-df7d76b456d7-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "aborted (WAA step limit)",
+          15,
+          30,
+          9,
+          5,
+          6,
+          26
+        ],
+        [
+          "notepad/a7d4b6c5-569b-452e-9e1d-ffdb3d431d15-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          15,
+          16,
+          8,
+          10,
+          8,
+          9
+        ],
+        [
+          "clock/02F10F89-7171-4D37-8550-A00BA8930CDF-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          16,
+          17,
+          6,
+          6,
+          13,
+          12
+        ],
+        [
+          "vs_code/982d12a5-beab-424f-8d38-d2a48429e511-WOS",
+          0.0,
+          1.0,
+          "driver stalled",
+          "driver done",
+          10,
+          30,
+          4,
+          8,
+          5,
+          23
+        ]
+      ],
+      "down": [
+        [
+          "settings/46adf721-2949-4426-b069-010b7c128d8f-wos",
+          1.0,
+          0.0,
+          "driver done",
+          "nothing helps",
+          5,
+          1,
+          4,
+          1,
+          2,
+          0
+        ],
+        [
+          "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS",
+          1.0,
+          0.0,
+          "driver done",
+          "driver done",
+          13,
+          31,
+          2,
+          2,
+          13,
+          30
+        ]
+      ]
+    },
+    "C": {
+      "up": [
+        [
+          "file_explorer/b8ab0ae1-d2b4-4e6f-b609-df7d76b456d7-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          15,
+          9,
+          9,
+          5,
+          6,
+          6
+        ],
+        [
+          "notepad/a7d4b6c5-569b-452e-9e1d-ffdb3d431d15-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          15,
+          8,
+          8,
+          4,
+          8,
+          8
+        ],
+        [
+          "chrome/af630914-714e-4a24-a7bb-f9af687d3b91-wos",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          14,
+          7,
+          13,
+          2,
+          0,
+          7
+        ],
+        [
+          "clock/02F10F89-7171-4D37-8550-A00BA8930CDF-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          16,
+          7,
+          6,
+          4,
+          13,
+          6
+        ],
+        [
+          "microsoft_paint/15f8de6e-3d39-40e4-af17-bdbb2393c0d9-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          14,
+          11,
+          8,
+          5,
+          6,
+          6
+        ],
+        [
+          "vs_code/982d12a5-beab-424f-8d38-d2a48429e511-WOS",
+          0.0,
+          1.0,
+          "driver stalled",
+          "aborted (WAA step limit)",
+          10,
+          16,
+          4,
+          7,
+          5,
+          10
+        ]
+      ],
+      "down": [
+        [
+          "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS",
+          1.0,
+          0.0,
+          "driver done",
+          "driver gave up",
+          13,
+          17,
+          2,
+          2,
+          13,
+          15
+        ]
+      ]
+    },
+    "D": {
+      "up": [
+        [
+          "file_explorer/b8ab0ae1-d2b4-4e6f-b609-df7d76b456d7-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          15,
+          12,
+          9,
+          5,
+          6,
+          9
+        ],
+        [
+          "notepad/a7d4b6c5-569b-452e-9e1d-ffdb3d431d15-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          15,
+          8,
+          8,
+          4,
+          8,
+          7
+        ],
+        [
+          "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-2",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          15,
+          23,
+          3,
+          8,
+          13,
+          18
+        ],
+        [
+          "chrome/af630914-714e-4a24-a7bb-f9af687d3b91-wos",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          14,
+          18,
+          13,
+          12,
+          0,
+          10
+        ],
+        [
+          "clock/02F10F89-7171-4D37-8550-A00BA8930CDF-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          16,
+          30,
+          6,
+          3,
+          13,
+          33
+        ],
+        [
+          "libreoffice_calc/39aa4e37-dc91-482e-99af-132a612d40f3-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          15,
+          21,
+          3,
+          2,
+          12,
+          20
+        ],
+        [
+          "microsoft_paint/15f8de6e-3d39-40e4-af17-bdbb2393c0d9-WOS",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          14,
+          15,
+          8,
+          7,
+          6,
+          9
+        ],
+        [
+          "vs_code/982d12a5-beab-424f-8d38-d2a48429e511-WOS",
+          0.0,
+          1.0,
+          "driver stalled",
+          "driver done",
+          10,
+          19,
+          4,
+          4,
+          5,
+          16
+        ],
+        [
+          "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-3",
+          0.0,
+          1.0,
+          "aborted (WAA step limit)",
+          "driver done",
+          16,
+          21,
+          9,
+          1,
+          8,
+          21
+        ]
+      ],
+      "down": [
+        [
+          "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS",
+          1.0,
+          0.0,
+          "driver done",
+          "aborted (WAA step limit)",
+          13,
+          31,
+          2,
+          7,
+          13,
+          25
+        ]
+      ]
+    }
+  }
+}

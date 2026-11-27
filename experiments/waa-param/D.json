@@ -1,0 +1,542 @@
+{
+  "condition": "D",
+  "max_steps": 30,
+  "min_confidence": "0.5",
+  "driver_steps": "30",
+  "mean30": 0.6666666666666666,
+  "mean10": 0.7,
+  "tasks": [
+    {
+      "i": 0,
+      "task": "file_explorer/2b0c0844-bd4f-42ba-a25e-afb4267d51e2-WOS",
+      "score": 0.0,
+      "outcome": "done",
+      "steps_taken": 2,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 0,
+      "writer": 3,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Double-click 'Documents' in Quick access.",
+          "actions": 1,
+          "page": [
+            "explorer",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 1,
+      "task": "file_explorer/34a4fee9-e52e-4a4a-96d2-68d35091504a-WOS",
+      "score": 1.0,
+      "outcome": "done",
+      "steps_taken": 0,
+      "goal_achieved": true,
+      "classifier": 1,
+      "driver": 0,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 2,
+      "task": "file_explorer/b8ab0ae1-d2b4-4e6f-b609-df7d76b456d7-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 12,
+      "goal_achieved": true,
+      "classifier": 5,
+      "driver": 9,
+      "writer": 4,
+      "handoffs": []
+    },
+    {
+      "i": 3,
+      "task": "notepad/a7d4b6c5-569b-452e-9e1d-ffdb3d431d15-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 8,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 7,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click the tab 'largefile.txt'.",
+          "actions": 2,
+          "page": [
+            "notepad",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 4,
+      "task": "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 7,
+      "goal_achieved": true,
+      "classifier": 1,
+      "driver": 7,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 5,
+      "task": "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-2",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 23,
+      "goal_achieved": true,
+      "classifier": 8,
+      "driver": 18,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click the 'November 2026' heading to open the month/year picker.",
+          "actions": 1,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 6,
+      "task": "clock/02F10F89-7171-4D37-8550-A00BA8930CDF-2-WOS",
+      "score": 0.0,
+      "outcome": "driver done",
+      "steps_taken": 6,
+      "goal_achieved": true,
+      "classifier": 2,
+      "driver": 7,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 7,
+      "task": "chrome/7a5a7856-f1b6-42a4-ade9-1ca81ca0f263-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 8,
+      "goal_achieved": true,
+      "classifier": 3,
+      "driver": 6,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 8,
+      "task": "vlc/9195653c-f4aa-453d-aa95-787f6ccfaae9-2-WOS",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 29,
+      "goal_achieved": false,
+      "classifier": 3,
+      "driver": 28,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 9,
+      "task": "settings/a659b26e-4e31-40c1-adaf-34742b6c44ac-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 6,
+      "goal_achieved": true,
+      "classifier": 1,
+      "driver": 7,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 10,
+      "task": "chrome/030eeff7-b492-4218-b312-701ec99ee0cc-wos",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 30,
+      "goal_achieved": false,
+      "classifier": 8,
+      "driver": 23,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 11,
+      "task": "chrome/af630914-714e-4a24-a7bb-f9af687d3b91-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 18,
+      "goal_achieved": true,
+      "classifier": 12,
+      "driver": 10,
+      "writer": 5,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click the three-dot menu button at the top right of Chrome.",
+          "actions": 2,
+          "page": [
+            "explorer",
+            null
+          ]
+        },
+        {
+          "step": 6,
+          "outcome": "low confidence",
+          "focus": "Click 'Settings' in the Chrome menu.",
+          "actions": 5,
+          "page": [
+            "Google Chrome",
+            null
+          ]
+        },
+        {
+          "step": 11,
+          "outcome": "low confidence",
+          "focus": "Scroll down the Appearance settings page to reveal the font size section.",
+          "actions": 9,
+          "page": [
+            "Google Chrome",
+            "chrome://settings/appearance"
+          ]
+        }
+      ]
+    },
+    {
+      "i": 12,
+      "task": "clock/02F10F89-7171-4D37-8550-A00BA8930CDF-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 30,
+      "goal_achieved": true,
+      "classifier": 3,
+      "driver": 33,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 1,
+          "outcome": "low confidence",
+          "focus": "Click Edit timer",
+          "actions": 0,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 13,
+      "task": "clock/91A30BE9-0E11-4374-8D43-41D4D097080A-WOS",
+      "score": 1.0,
+      "outcome": "done",
+      "steps_taken": 4,
+      "goal_achieved": true,
+      "classifier": 5,
+      "driver": 0,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 14,
+      "task": "file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 19,
+      "goal_achieved": true,
+      "classifier": 1,
+      "driver": 20,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 15,
+      "task": "file_explorer/e27984c7-968c-48d7-b2c3-6e45cdcc5249-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 11,
+      "goal_achieved": true,
+      "classifier": 3,
+      "driver": 9,
+      "writer": 4,
+      "handoffs": []
+    },
+    {
+      "i": 16,
+      "task": "libreoffice_calc/01b269ae-2111-4a07-81fd-3fcd711993b0-WOS",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 29,
+      "goal_achieved": false,
+      "classifier": 2,
+      "driver": 27,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 17,
+      "task": "libreoffice_calc/39aa4e37-dc91-482e-99af-132a612d40f3-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 21,
+      "goal_achieved": true,
+      "classifier": 2,
+      "driver": 20,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 18,
+      "task": "libreoffice_writer/0b17a146-2934-46c7-8727-73ff6b6483e8-WOS",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 29,
+      "goal_achieved": false,
+      "classifier": 2,
+      "driver": 27,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 19,
+      "task": "libreoffice_writer/3ef2b351-8a84-4ff2-8724-d86eae9b842e-WOS",
+      "score": 0.0,
+      "outcome": "driver gave up",
+      "steps_taken": 25,
+      "goal_achieved": false,
+      "classifier": 3,
+      "driver": 25,
+      "writer": 5,
+      "handoffs": []
+    },
+    {
+      "i": 20,
+      "task": "microsoft_paint/15f8de6e-3d39-40e4-af17-bdbb2393c0d9-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 15,
+      "goal_achieved": true,
+      "classifier": 7,
+      "driver": 9,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 5,
+          "outcome": "low confidence",
+          "focus": "Click 'Red' in the color palette.",
+          "actions": 5,
+          "page": [
+            "mspaint",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 21,
+      "task": "microsoft_paint/44dbac63-32bf-4cd2-81b4-ad6803ec812d-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 10,
+      "goal_achieved": true,
+      "classifier": 6,
+      "driver": 7,
+      "writer": 5,
+      "handoffs": [
+        {
+          "step": 1,
+          "outcome": "low confidence",
+          "focus": "Click the \"Resize\" (Resize and skew) button in the Image section of the Paint toolbar to open the size dialog.",
+          "actions": 1,
+          "page": [
+            "explorer",
+            null
+          ]
+        },
+        {
+          "step": 3,
+          "outcome": "low confidence",
+          "focus": "Click \"Resize\" in the Image section to open the size dialog.",
+          "actions": 2,
+          "page": [
+            "mspaint",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 22,
+      "task": "msedge/2acd62b4-a2ab-44a7-a7e3-f5227bbd8324-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 8,
+      "goal_achieved": true,
+      "classifier": 6,
+      "driver": 6,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click the More options button in Edge's toolbar.",
+          "actions": 1,
+          "page": [
+            "Microsoft Edge",
+            "www.wikipedia.org"
+          ]
+        },
+        {
+          "step": 5,
+          "outcome": "low confidence",
+          "focus": "Click the search box 'Search settings' and type 'font size'",
+          "actions": 3,
+          "page": [
+            "Microsoft Edge",
+            "edge://settings/profiles"
+          ]
+        }
+      ]
+    },
+    {
+      "i": 23,
+      "task": "settings/37e10fc4-b4c5-4b02-a65c-bfae8bc51d3f-wos",
+      "score": 0.0,
+      "outcome": "driver done",
+      "steps_taken": 6,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 4,
+      "writer": 6,
+      "handoffs": [
+        {
+          "step": 4,
+          "outcome": "done",
+          "focus": "Click the \"Notification access\" toggle switch to turn it off",
+          "actions": 4,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 24,
+      "task": "settings/46adf721-2949-4426-b069-010b7c128d8f-wos",
+      "score": 1.0,
+      "outcome": "done",
+      "steps_taken": 5,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 0,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 25,
+      "task": "vlc/215dfd39-f493-4bc3-a027-8a97d72c61bf-WOS",
+      "score": 0.0,
+      "outcome": "low confidence",
+      "steps_taken": 2,
+      "goal_achieved": false,
+      "classifier": 2,
+      "driver": 0,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 26,
+      "task": "vlc/8ba5ae7a-5ae5-4eab-9fcc-5dd4fe3abf89-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 11,
+      "goal_achieved": false,
+      "classifier": 6,
+      "driver": 7,
+      "writer": 5,
+      "handoffs": [
+        {
+          "step": 4,
+          "outcome": "low confidence",
+          "focus": "click the 'Folder' item under Playlist in the left tree",
+          "actions": 3,
+          "page": [
+            "vlc",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 27,
+      "task": "vs_code/982d12a5-beab-424f-8d38-d2a48429e511-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 19,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 16,
+      "writer": 6,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click \"Continue without Signing In\".",
+          "actions": 2,
+          "page": [
+            "code",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 28,
+      "task": "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 31,
+      "goal_achieved": false,
+      "classifier": 7,
+      "driver": 25,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click the 'Close' button to dismiss the calendar picker.",
+          "actions": 1,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 29,
+      "task": "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-3",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 21,
+      "goal_achieved": true,
+      "classifier": 1,
+      "driver": 21,
+      "writer": 4,
+      "handoffs": []
+    }
+  ]
+}

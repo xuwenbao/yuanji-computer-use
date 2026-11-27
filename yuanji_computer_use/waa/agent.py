@@ -61,7 +61,7 @@ class JevAgent:
 
     def __init__(
         self,
-        max_steps: int = 15,
+        max_steps: int = 30,
         out_root=None,
         *,
         browser: str = "Google Chrome",

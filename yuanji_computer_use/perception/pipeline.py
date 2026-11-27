@@ -53,6 +53,9 @@ MIN_BOX_OVERLAP = 0.5  # intersection over the smaller box
 MIN_TOKEN_OVERLAP = 0.5
 TEXT_SOURCES = ("ocr",)
 ICON_SOURCES = ("icon", "icon+ocr")
+# A reading painted on one of these is that control's face. A cell or a field is a container, and a
+# popup row the tree does not list has to keep the words read on it.
+COMPACT_ROLES = ("button", "menu", "tab")
 # An icon box whose gray levels span less than this is flat: the detector's guess at a patch of
 # background, which the captioner still describes, as an SVG path or a word it makes up.
 ICON_MIN_CONTRAST = 32
@@ -1108,6 +1111,10 @@ class ItemFilter:
         other controls, and its row must keep its own name. A control with no label and no icon under
         it names nothing, and goes.
 
+        A reading left over inside a button, menu, or tab is that control's face, so it is dropped.
+        Two controls of one name and different roles, one box inside the other, are one control: the
+        outer goes. A cell is left alone, so a popup row the tree missed keeps the words read on it.
+
         The pairing survives the budget cut and the renumbering, which is the only way back from a
         final item to the accessibility element behind it.
         """
@@ -1145,6 +1152,7 @@ class ItemFilter:
             elif control.text:
                 merged.append((control, origin))
         merged += [(it, None) for i, it in enumerate(found) if i not in taken]
+        merged = ItemFilter._drop_nested(ItemFilter._drop_shadowed(merged))
         kept = [merged[i] for i in ItemFilter.kept_by_budget([it for it, _ in merged], budget)]
         order = ItemFilter.reading_order([it for it, _ in kept])
         return [(replace(kept[j][0], index=i), kept[j][1]) for i, j in enumerate(order)]
@@ -1173,6 +1181,49 @@ class ItemFilter:
                 if it.source == "icon+ocr" and ItemFilter.worded(it.text) and not ItemFilter.texts_match(control.text, it.text)
             )
         return ItemFilter._best(control, found, skip, ICON_SOURCES, named=False)
+
+    @staticmethod
+    def _area(item: Item) -> float:
+        return max(0.0, item.x2 - item.x1) * max(0.0, item.y2 - item.y1)
+
+    @staticmethod
+    def _drop_shadowed(merged: list[tuple[Item, int | None]]) -> list[tuple[Item, int | None]]:
+        """Drop a reading whose box is the smaller one inside a button, menu, or tab.
+
+        The words on a toolbar glyph rarely match the control's accessible name, and a second choice
+        for the same face is what makes the list unreadable. A cell or a field is not one of these
+        roles, so a popup row and the text inside a document stay.
+        """
+        controls = [it for it, _ in merged if it.from_ax and it.role in COMPACT_ROLES and it.text]
+        return [pair for pair in merged if not ItemFilter._shadowed(pair[0], controls)]
+
+    @staticmethod
+    def _shadowed(reading: Item, controls: list[Item]) -> bool:
+        if reading.source not in ("ocr", "icon", "icon+ocr"):
+            return False
+        reading_area = ItemFilter._area(reading)
+        return any(
+            ItemFilter._area(control) > reading_area and ItemFilter.box_overlap(control, reading) >= MIN_BOX_OVERLAP
+            for control in controls
+        )
+
+    @staticmethod
+    def _drop_nested(merged: list[tuple[Item, int | None]]) -> list[tuple[Item, int | None]]:
+        """One name exposed as both a button and a menu is one control: keep the inner box."""
+        items = [it for it, _ in merged]
+        drop: set[int] = set()
+        for i, outer in enumerate(items):
+            if not outer.from_ax:
+                continue
+            for inner in items:
+                if inner is outer or not inner.from_ax or outer.role == inner.role:
+                    continue
+                if ItemFilter._area(inner) >= ItemFilter._area(outer):
+                    continue
+                if ItemFilter.texts_match(outer.text, inner.text) and ItemFilter.box_overlap(outer, inner) >= MIN_BOX_OVERLAP:
+                    drop.add(i)
+                    break
+        return [pair for i, pair in enumerate(merged) if i not in drop]
 
     @staticmethod
     def worded(text: str) -> bool:

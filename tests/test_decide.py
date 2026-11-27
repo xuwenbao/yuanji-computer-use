@@ -175,7 +175,7 @@ def test_a_duplicated_label_names_its_row_and_a_unique_one_does_not(screen, make
         make_item(5, "Buy", x1=420, x2=480),
         make_item(6, "Buy", x1=420, x2=480, y1=200, y2=230),
     ]
-    assert Classifier.row_mates(wide)[5] == ["Col 0", "Col 1", "Col 2"]  # a criterion stays short
+    assert Classifier.row_mates(wide)[5] == ["Col 2", "Col 3", "Col 4"]  # the nearest three, still left to right
     assert Classifier.row_mates(wide, limit=None)[5] == [f"Col {i}" for i in range(5)]  # a history line takes the whole row
     crit = Classifier.item_criteria(screen, items)
     assert crit["5"].endswith("; in the row of 'Coldplay', 'Oct 2')")

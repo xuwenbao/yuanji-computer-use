@@ -1,0 +1,491 @@
+{
+  "condition": "C",
+  "max_steps": 15,
+  "min_confidence": "0.5",
+  "driver_steps": "15",
+  "mean30": 0.5666666666666667,
+  "mean10": 0.6,
+  "tasks": [
+    {
+      "i": 0,
+      "task": "file_explorer/2b0c0844-bd4f-42ba-a25e-afb4267d51e2-WOS",
+      "score": 0.0,
+      "outcome": "low confidence",
+      "steps_taken": 2,
+      "goal_achieved": true,
+      "classifier": 3,
+      "driver": 0,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 1,
+      "task": "file_explorer/34a4fee9-e52e-4a4a-96d2-68d35091504a-WOS",
+      "score": 1.0,
+      "outcome": "done",
+      "steps_taken": 0,
+      "goal_achieved": true,
+      "classifier": 1,
+      "driver": 0,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 2,
+      "task": "file_explorer/b8ab0ae1-d2b4-4e6f-b609-df7d76b456d7-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 9,
+      "goal_achieved": true,
+      "classifier": 5,
+      "driver": 6,
+      "writer": 4,
+      "handoffs": []
+    },
+    {
+      "i": 3,
+      "task": "notepad/a7d4b6c5-569b-452e-9e1d-ffdb3d431d15-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 8,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 8,
+      "writer": 5,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click the tab \"largefile.txt. Unmodified.\"",
+          "actions": 2,
+          "page": [
+            "notepad",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 4,
+      "task": "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 9,
+      "goal_achieved": true,
+      "classifier": 5,
+      "driver": 7,
+      "writer": 5,
+      "handoffs": [
+        {
+          "step": 1,
+          "outcome": "low confidence",
+          "focus": "Click the OK button in the Notepad error dialog.",
+          "actions": 1,
+          "page": [
+            "explorer",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 5,
+      "task": "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-2",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 15,
+      "goal_achieved": false,
+      "classifier": 6,
+      "driver": 11,
+      "writer": 3,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click the 'November 2026' heading above the calendar.",
+          "actions": 1,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 6,
+      "task": "clock/02F10F89-7171-4D37-8550-A00BA8930CDF-2-WOS",
+      "score": 0.0,
+      "outcome": "driver done",
+      "steps_taken": 5,
+      "goal_achieved": true,
+      "classifier": 2,
+      "driver": 6,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 7,
+      "task": "chrome/7a5a7856-f1b6-42a4-ade9-1ca81ca0f263-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 5,
+      "goal_achieved": true,
+      "classifier": 2,
+      "driver": 4,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 8,
+      "task": "vlc/9195653c-f4aa-453d-aa95-787f6ccfaae9-2-WOS",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 14,
+      "goal_achieved": false,
+      "classifier": 4,
+      "driver": 10,
+      "writer": 3,
+      "handoffs": [
+        {
+          "step": 3,
+          "outcome": "low confidence",
+          "focus": "Click the 'Audio' tab in Simple Preferences.",
+          "actions": 3,
+          "page": [
+            "vlc",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 9,
+      "task": "settings/a659b26e-4e31-40c1-adaf-34742b6c44ac-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 3,
+      "goal_achieved": true,
+      "classifier": 1,
+      "driver": 4,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 10,
+      "task": "chrome/030eeff7-b492-4218-b312-701ec99ee0cc-wos",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 14,
+      "goal_achieved": false,
+      "classifier": 6,
+      "driver": 9,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 11,
+      "task": "chrome/af630914-714e-4a24-a7bb-f9af687d3b91-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 7,
+      "goal_achieved": true,
+      "classifier": 2,
+      "driver": 7,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 12,
+      "task": "clock/02F10F89-7171-4D37-8550-A00BA8930CDF-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 7,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 6,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 1,
+          "outcome": "low confidence",
+          "focus": "Click 'Add new timer' to create a timer that can be set to 3 hours.",
+          "actions": 0,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 13,
+      "task": "clock/91A30BE9-0E11-4374-8D43-41D4D097080A-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 13,
+      "goal_achieved": true,
+      "classifier": 7,
+      "driver": 9,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 5,
+          "outcome": "low confidence",
+          "focus": "Click 'Add'",
+          "actions": 4,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 14,
+      "task": "file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 7,
+      "goal_achieved": true,
+      "classifier": 3,
+      "driver": 6,
+      "writer": 4,
+      "handoffs": []
+    },
+    {
+      "i": 15,
+      "task": "file_explorer/e27984c7-968c-48d7-b2c3-6e45cdcc5249-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 12,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 12,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 1,
+          "outcome": "low confidence",
+          "focus": "Double-click the \"Documents\" folder in Quick access.",
+          "actions": 1,
+          "page": [
+            "explorer",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 16,
+      "task": "libreoffice_calc/01b269ae-2111-4a07-81fd-3fcd711993b0-WOS",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 14,
+      "goal_achieved": false,
+      "classifier": 2,
+      "driver": 12,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 17,
+      "task": "libreoffice_calc/39aa4e37-dc91-482e-99af-132a612d40f3-WOS",
+      "score": 0.0,
+      "outcome": "driver gave up",
+      "steps_taken": 11,
+      "goal_achieved": false,
+      "classifier": 2,
+      "driver": 10,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 18,
+      "task": "libreoffice_writer/0b17a146-2934-46c7-8727-73ff6b6483e8-WOS",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 15,
+      "goal_achieved": false,
+      "classifier": 3,
+      "driver": 13,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 19,
+      "task": "libreoffice_writer/3ef2b351-8a84-4ff2-8724-d86eae9b842e-WOS",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 14,
+      "goal_achieved": false,
+      "classifier": 2,
+      "driver": 13,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 20,
+      "task": "microsoft_paint/15f8de6e-3d39-40e4-af17-bdbb2393c0d9-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 11,
+      "goal_achieved": true,
+      "classifier": 5,
+      "driver": 6,
+      "writer": 4,
+      "handoffs": []
+    },
+    {
+      "i": 21,
+      "task": "microsoft_paint/44dbac63-32bf-4cd2-81b4-ad6803ec812d-WOS",
+      "score": 1.0,
+      "outcome": "done",
+      "steps_taken": 3,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 0,
+      "writer": 3,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click \"Dismiss\" to close the Clock timer notification.",
+          "actions": 2,
+          "page": [
+            "shellexperiencehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 22,
+      "task": "msedge/2acd62b4-a2ab-44a7-a7e3-f5227bbd8324-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 4,
+      "goal_achieved": true,
+      "classifier": 2,
+      "driver": 4,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 23,
+      "task": "settings/37e10fc4-b4c5-4b02-a65c-bfae8bc51d3f-wos",
+      "score": 0.0,
+      "outcome": "done",
+      "steps_taken": 4,
+      "goal_achieved": true,
+      "classifier": 4,
+      "driver": 0,
+      "writer": 5,
+      "handoffs": [
+        {
+          "step": 2,
+          "outcome": "low confidence",
+          "focus": "Click 'Turn off access to notifications systemwide'",
+          "actions": 2,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 24,
+      "task": "settings/46adf721-2949-4426-b069-010b7c128d8f-wos",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 6,
+      "goal_achieved": true,
+      "classifier": 6,
+      "driver": 1,
+      "writer": 5,
+      "handoffs": [
+        {
+          "step": 5,
+          "outcome": "done",
+          "focus": "Click the \"Turn on now\" button.",
+          "actions": 5,
+          "page": [
+            "applicationframehost",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 25,
+      "task": "vlc/215dfd39-f493-4bc3-a027-8a97d72c61bf-WOS",
+      "score": 0.0,
+      "outcome": "low confidence",
+      "steps_taken": 1,
+      "goal_achieved": false,
+      "classifier": 1,
+      "driver": 0,
+      "writer": 2,
+      "handoffs": []
+    },
+    {
+      "i": 26,
+      "task": "vlc/8ba5ae7a-5ae5-4eab-9fcc-5dd4fe3abf89-WOS",
+      "score": 1.0,
+      "outcome": "driver done",
+      "steps_taken": 5,
+      "goal_achieved": true,
+      "classifier": 1,
+      "driver": 6,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 27,
+      "task": "vs_code/982d12a5-beab-424f-8d38-d2a48429e511-WOS",
+      "score": 1.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 16,
+      "goal_achieved": false,
+      "classifier": 7,
+      "driver": 10,
+      "writer": 4,
+      "handoffs": [
+        {
+          "step": 4,
+          "outcome": "low confidence",
+          "focus": "Click 'Continue without Signing In'.",
+          "actions": 4,
+          "page": [
+            "code",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "i": 28,
+      "task": "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS",
+      "score": 0.0,
+      "outcome": "driver gave up",
+      "steps_taken": 17,
+      "goal_achieved": false,
+      "classifier": 2,
+      "driver": 15,
+      "writer": 3,
+      "handoffs": []
+    },
+    {
+      "i": 29,
+      "task": "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-3",
+      "score": 0.0,
+      "outcome": "aborted (WAA step limit)",
+      "steps_taken": 17,
+      "goal_achieved": false,
+      "classifier": 2,
+      "driver": 15,
+      "writer": 2,
+      "handoffs": []
+    }
+  ]
+}

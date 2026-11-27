@@ -117,6 +117,32 @@ def test_a_control_on_an_icon_becomes_one_item_named_by_the_control():
     assert (merged[0].x1, merged[0].y1) in {(1880.0, 30.0), (1290.0, 446.0)}, "the icon's box, where the pixels are"
 
 
+def test_a_reading_inside_a_button_is_that_button():
+    found = [icon_item(0, "H1", 351, 75, 387, 92, source="icon+ocr")]
+    controls = [ax_item(0, "Headings", 342, 68, 398, 100)]
+    assert [(it.text, it.source) for it in ItemFilter.merge_sources(found, controls)] == [("Headings", "ax")]
+
+
+def test_a_letter_inside_a_close_button_is_not_a_second_choice():
+    found = [icon_item(0, "X", 949, 32, 964, 50, source="icon+ocr")]
+    controls = [ax_item(0, "Close", 934, 27, 981, 57)]
+    assert [(it.text, it.source) for it in ItemFilter.merge_sources(found, controls)] == [("Close", "ax")]
+
+
+def test_text_inside_a_field_stays_its_own_item():
+    found = [ocr_item(0, "Cannot find the file", 329, 268, 683, 280)]
+    controls = [ax_item(0, "Text editor", 32, 101, 980, 531, role="field")]
+    assert sorted(it.source for it in ItemFilter.merge_sources(found, controls)) == ["ax", "ocr"]
+
+
+def test_a_button_and_a_menu_of_the_same_name_keep_the_inner_box():
+    controls = [
+        ax_item(0, "File", 36, 68, 77, 100, role="button"),
+        ax_item(1, "File", 37, 69, 74, 99, role="menu"),
+    ]
+    assert [(it.text, it.role) for it in ItemFilter.merge_sources([], controls)] == [("File", "menu")]
+
+
 def test_a_menu_row_over_another_control_keeps_the_words_read_on_it():
     """Explorer's New menu is a popup the tree does not list: its Folder row sits over the
     navigation pane's WPS cloud entry, which must not lend the row its name or its press."""
@@ -148,10 +174,7 @@ def test_a_control_without_a_label_or_an_icon_names_nothing_and_goes():
 def test_a_control_on_its_named_text_pairs_with_the_text_before_any_icon():
     found = [ocr_item(0, "Save", 105, 12, 150, 30), icon_item(1, "floppy disk", 100, 10, 120, 32)]
     controls = [ax_item(0, "Save", 100, 8, 155, 34)]
-    assert sorted((it.text, it.source) for it in ItemFilter.merge_sources(found, controls)) == [
-        ("Save", "ax+ocr"),
-        ("floppy disk", "icon"),
-    ]
+    assert [(it.text, it.source) for it in ItemFilter.merge_sources(found, controls)] == [("Save", "ax+ocr")]
 
 
 def test_an_icon_far_from_every_control_stays_an_icon():
@@ -173,11 +196,11 @@ def test_budget_drops_faint_text_then_unsure_icons_and_never_a_control():
     assert kept == {"control 0", "control 1", "icon 1", "icon 0", "text 2"}
 
 
-def test_merge_keeps_a_symbol_on_a_tab_or_a_row_and_any_read_with_a_letter_or_digit():
+def test_a_reading_on_a_button_or_tab_goes_and_one_on_a_cell_or_field_stays():
     blocks = [
-        ocr_item(0, "\u00d7", 300, 40, 310, 50),  # a tab's close box: a target of its own
+        ocr_item(0, "\u00d7", 300, 40, 310, 50),  # the tab's own glyph
         ocr_item(1, "+", 100, 240, 110, 250),  # on a row, which holds more than one target
-        ocr_item(2, "C", 164, 84, 170, 96),  # a letter is text, even when it is an icon misread
+        ocr_item(2, "C", 164, 84, 170, 96),  # a letter read on the Reload button
         ocr_item(3, "25", 1300, 500, 1320, 520),  # the value a field shows
         ocr_item(4, "☆", 900, 900, 910, 910),  # on no control at all
     ]
@@ -187,7 +210,15 @@ def test_merge_keeps_a_symbol_on_a_tab_or_a_row_and_any_read_with_a_letter_or_di
         ax_item(2, "Reload", 147, 73, 181, 107),
         ax_item(3, "Show per page", 1290, 490, 1400, 530, role="field"),
     ]
-    assert len(ItemFilter.merge_sources(blocks, controls)) == len(blocks) + len(controls)
+    assert sorted(it.text for it in ItemFilter.merge_sources(blocks, controls)) == [
+        "+",
+        "25",
+        "Downloads",
+        "Reload",
+        "Settings",
+        "Show per page",
+        "☆",
+    ]
 
 
 def test_merge_numbers_everything_in_reading_order():

@@ -375,7 +375,7 @@ def test_valid_url():
 def test_a_tunable_comes_from_its_variable(clean_env):
     assert Config.settings().steps == 100
     assert Config.settings().delay == 2.0
-    assert Config.settings().min_confidence == 0.3
+    assert Config.settings().min_confidence == 0.5
     assert Config.settings().handoffs == 10
     assert Config.settings().max_options == 255
     assert Config.settings().min_ocr_confidence == 0.3
