@@ -102,6 +102,20 @@ def test_region_falls_back_to_the_whole_capture_for_a_degenerate_window():
     assert ocr_region(screen_with((0.0, 0.0, 0.0, 0.0), scale=0.0)) == (0.0, 0.0, 2000.0, 1200.0)
 
 
+def test_region_stays_on_the_window_when_the_desktop_has_no_menu_bar(monkeypatch):
+    """Windows has no strip above every window, so the crop must not take in the window behind."""
+    monkeypatch.setattr(desktop, "has_menu_bar", lambda: False)
+    region = ocr_region(screen_with((50.0, 100.0, 600.0, 400.0)))
+    assert region == ((50.0 - 8.0) * 2, (100.0 - 8.0) * 2, (50.0 + 600.0 + 8.0) * 2, (100.0 + 400.0 + 8.0) * 2)
+
+
+def test_a_short_window_is_not_grown_down_to_a_menu_bar_that_is_not_there(monkeypatch):
+    monkeypatch.setattr(desktop, "has_menu_bar", lambda: False)
+    region = ocr_region(screen_with((50.0, 0.0, 600.0, 10.0)))
+    assert region[1] == 0.0  # the window starts at the top; the margin clamps to the display
+    assert region[3] == (10.0 + 8.0) * 2
+
+
 # ------------------------------------------------------------------ tiles and change detection
 
 

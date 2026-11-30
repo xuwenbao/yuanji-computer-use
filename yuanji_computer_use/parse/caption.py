@@ -99,7 +99,11 @@ class CaptionCache:
 
 
 def caption(
-    image: Image.Image, boxes: list[Box], cache: CaptionCache | None = None, generate: Generate | None = None
+    image: Image.Image,
+    boxes: list[Box],
+    cache: CaptionCache | None = None,
+    generate: Generate | None = None,
+    model: str = "omniparser",
 ) -> list[str]:
     """One caption per box, in order: from the cache, from the model, or empty for a box with no pixels.
 
@@ -121,7 +125,8 @@ def caption(
             pending.setdefault(digest, []).append(i)
     if pending:
         digests = list(pending)
-        texts = (generate or generate_captions)([crops[pending[d][0]] for d in digests])
+        run = generate or (lambda icons: generate_captions(icons, model))
+        texts = run([crops[pending[d][0]] for d in digests])
         for digest, text in zip(digests, texts, strict=True):
             cache.put(digest, text)
             for i in pending[digest]:
@@ -157,10 +162,18 @@ def native_state(checkpoint: dict, vocab: int) -> dict:
     return state
 
 
+def _checkpoint(model: str):
+    """Which pinned safetensors file to load. `josley` is the same Florence-2 layout as OmniParser."""
+    chosen = weights.JOSLEY if model == "josley" else weights.CAPTIONER
+    return chosen
+
+
 @functools.cache
-def load_model():
+def load_model(model: str = "omniparser"):
     """The captioner, its processor, the device, the dtype, and the token ids generation must never
-    produce. Loaded once, on the first caption, from the hub cache alone.
+    produce. Loaded once per `model`, on the first caption, from the hub cache alone.
+
+    `omniparser` is the shipped checkpoint. `josley` is the same architecture with different weights.
     """
     import torch
     from safetensors.torch import load_file
@@ -171,7 +184,8 @@ def load_model():
     device = torch_device(allow_mps=True)
     dtype = torch.float16 if device == "cuda" else torch.float32
     florence = weights.folder(weights.FLORENCE)
-    checkpoint = load_file(str(weights.path(weights.CAPTIONER, weights.CAPTIONER.files[0])))
+    chosen = _checkpoint(model)
+    checkpoint = load_file(str(weights.path(chosen, chosen.files[0])))
     trained = checkpoint["language_model.model.shared.weight"].shape[0]
 
     config = Florence2Config.from_pretrained(florence)
@@ -182,7 +196,10 @@ def load_model():
     # the class's own init leaves the same buffers zero or unused, which the caption check covers.
     with torch.device("meta"):
         model = Florence2ForConditionalGeneration(config)
-    model.load_state_dict(native_state(checkpoint, config.text_config.vocab_size), strict=False, assign=True)
+    # Both the OmniParser and josley checkpoints rename onto every parameter of this class
+    # (strict=True). A buffer the checkpoint did not carry would stay on the meta device;
+    # _fill_meta replaces only that case.
+    model.load_state_dict(native_state(checkpoint, config.text_config.vocab_size), strict=True, assign=True)
     _fill_meta(model)
     processor = AutoProcessor.from_pretrained(florence)
     processor.num_image_tokens = IMAGE_TOKENS
@@ -207,17 +224,17 @@ def _fill_meta(model) -> None:
                 module.register_buffer(name, torch.zeros(buf.shape))
 
 
-def generate_captions(icons: list[Image.Image]) -> list[str]:
+def generate_captions(icons: list[Image.Image], model: str = "omniparser") -> list[str]:
     """Florence-2's caption of each 64x64 icon, in batches of `BATCH`."""
     import torch
 
-    model, processor, device, dtype, padding = load_model()
+    loaded, processor, device, dtype, padding = load_model(model)
     texts: list[str] = []
     for start in range(0, len(icons), BATCH):
         batch = icons[start : start + BATCH]
         inputs = processor(images=batch, text=[PROMPT] * len(batch), return_tensors="pt", do_resize=False)
         inputs = {k: v.to(device, dtype) if v.is_floating_point() else v.to(device) for k, v in inputs.items()}
         with INFERENCE, torch.inference_mode():
-            ids = model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS, num_beams=1, do_sample=False, suppress_tokens=padding)
+            ids = loaded.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS, num_beams=1, do_sample=False, suppress_tokens=padding)
         texts.extend(text.strip() for text in processor.batch_decode(ids, skip_special_tokens=True))
     return texts

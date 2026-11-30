@@ -643,6 +643,11 @@ def frontmost_window_center(pid: int | None = None) -> tuple[float, float] | Non
 # ------------------------------------------------------------------ capture, OCR, and accessibility
 
 
+def has_menu_bar() -> bool:
+    """Windows has no strip above every window. The taskbar is part of whichever window it belongs to."""
+    return False
+
+
 def screenshot() -> Image.Image:
     """The primary monitor, the one macOS calls the main display."""
     return ImageGrab.grab().convert("RGB")

@@ -374,6 +374,31 @@ def test_a_flat_box_is_never_captioned(fake_models):
     assert found(page_screen()) == [] and fake_models.calls["caption"] == 0
 
 
+def test_a_bar_or_a_sliver_is_never_captioned(fake_models):
+    """The seller window's title bar (780x38) and a 9px edge both cleared the contrast check."""
+    image = Image.new("RGB", (800, 400), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((10, 20, 790, 58), fill=(20, 90, 200))
+    draw.line((10, 39, 790, 39), fill="white")  # not a flat fill, so contrast is not why it goes
+    draw.rectangle((11, 81, 17, 114), outline="black")
+    fake_models.icons = [((10.0, 20.0, 790.0, 58.0), 0.16), ((10.0, 80.0, 19.0, 116.0), 0.07)]
+    fake_models.captions = lambda icon: "should not be asked"
+    assert found(page_screen(image)) == []
+    assert fake_models.calls["caption"] == 0
+
+
+def test_the_minimum_icon_side_is_twelve_screen_points(fake_models):
+    image = Image.new("RGB", (800, 400), "white")
+    # An outline, not a flat fill: a solid block has no contrast and is dropped for that reason.
+    # 20px is 20pt at scale 1 and 10pt at scale 2, either side of the 12pt floor.
+    ImageDraw.Draw(image).rectangle((301, 21, 318, 38), outline="black", width=2)
+    fake_models.icons = [((300.0, 20.0, 320.0, 40.0), 0.6)]
+    fake_models.captions = lambda icon: "speck"
+    screen = page_screen(image)
+    assert found(replace(screen, scale=2.0)) == []
+    assert found(screen) == [("speck", "icon")]
+
+
 def test_an_empty_caption_is_no_item(fake_models):
     fake_models.icons = [((300.0, 20.0, 340.0, 60.0), 0.6)]
     fake_models.captions = lambda icon: ""
@@ -407,6 +432,49 @@ def test_an_unchanged_screen_is_neither_read_nor_detected_again(fake_models):
     second = perception.ocr(page_screen(), 255, "", cache)
     assert first == second
     assert fake_models.calls == {"ocr": 1, "detect": 1, "caption": 1}
+
+
+def test_a_faint_icon_is_not_sent_to_the_captioner(fake_models, monkeypatch):
+    monkeypatch.setenv("CLICKER_MIN_ICON_SCORE", "0.2")
+    fake_models.icons = [((300.0, 20.0, 340.0, 60.0), 0.07)]
+    fake_models.captions = lambda icon: "should not be asked"
+    assert found(page_screen()) == []
+    assert fake_models.calls["caption"] == 0
+
+
+def test_no_captioner_labels_the_icon_and_skips_the_model(fake_models, monkeypatch):
+    monkeypatch.setenv("CLICKER_ICON_CAPTIONER", "none")
+    fake_models.icons = [((300.0, 20.0, 340.0, 60.0), 0.6)]
+    fake_models.captions = lambda icon: "should not be asked"
+    assert found(page_screen()) == [("icon", "icon")]
+    assert fake_models.calls["caption"] == 0
+
+
+def test_josley_uses_the_florence_captioner_with_its_own_weights(fake_models, monkeypatch):
+    monkeypatch.setenv("CLICKER_ICON_CAPTIONER", "josley")
+    fake_models.icons = [((300.0, 20.0, 340.0, 60.0), 0.6)]
+    fake_models.captions = lambda icon: "关闭"
+    assert found(page_screen()) == [("关闭", "icon")]
+    assert fake_models.caption_model == "josley"
+
+
+def test_qwen_names_the_screen_once(fake_models, monkeypatch):
+    monkeypatch.setenv("CLICKER_ICON_CAPTIONER", "qwen")
+    image = toolbar_page()
+    ImageDraw.Draw(image).rectangle((400, 20, 440, 60), outline="black", width=4)
+    fake_models.icons = [((300.0, 20.0, 340.0, 60.0), 0.6), ((400.0, 20.0, 440.0, 60.0), 0.6)]
+    calls = []
+
+    def generate(picture, count):
+        calls.append(count)
+        return '{"1": "关闭", "2": "未知"}'
+
+    from yuanji_computer_use.parse import name_icons as naming
+
+    monkeypatch.setattr(naming, "generate_names", generate)
+    assert found(page_screen(image)) == [("关闭", "icon")]
+    assert calls == [2]
+    assert fake_models.calls["caption"] == 0
 
 
 def test_the_item_criteria_name_an_icon_as_one(fake_models):

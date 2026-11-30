@@ -81,6 +81,7 @@ from yuanji_computer_use.helper import desk_lock as helper_desk  # noqa: E402
 from yuanji_computer_use.models import Item, Screen  # noqa: E402
 from yuanji_computer_use.parse import caption as parse_caption  # noqa: E402
 from yuanji_computer_use.parse import detect as parse_detect  # noqa: E402
+from yuanji_computer_use.parse import name_icons as parse_name_icons  # noqa: E402
 from yuanji_computer_use.parse import ocr as parse_ocr  # noqa: E402
 
 
@@ -196,6 +197,7 @@ def no_real_machine(monkeypatch):
 
     monkeypatch.setattr(parse_detect, "load_model", refuse_model("the icon detector"))
     monkeypatch.setattr(parse_caption, "load_model", refuse_model("the icon captioner"))
+    monkeypatch.setattr(parse_name_icons, "load_model", refuse_model("the Qwen icon namer"))
     monkeypatch.setattr(parse_ocr, "_engine", refuse_model("the OCR engine"))
 
 
@@ -217,8 +219,9 @@ def fake_models(monkeypatch):
         fake.calls["detect"] += 1
         return list(fake.icons)
 
-    def describe(icons):
+    def describe(icons, model="omniparser"):
         fake.calls["caption"] += 1
+        fake.caption_model = model
         return [fake.captions(icon) for icon in icons]
 
     monkeypatch.setattr(parse_ocr, "recognize_text", recognize)

@@ -355,6 +355,11 @@ def frontmost_window_center(pid: int | None = None) -> tuple[float, float] | Non
 # ------------------------------------------------------------------ capture and accessibility
 
 
+def has_menu_bar() -> bool:
+    """A strip along the top of the display sits above every window: the menu bar, or a Linux top bar."""
+    return True
+
+
 def screenshot() -> Image.Image:
     path = Path(tempfile.mkdtemp()) / "screen.png"
     subprocess.run(["screencapture", "-x", "-D", "1", str(path)], check=True, capture_output=True)

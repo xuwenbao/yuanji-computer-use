@@ -11,11 +11,14 @@ missing from that install says to run the installer again. A checkout still says
 `clicker-models fetch`.
 
 `icon_detect_v3` is OmniParser's YOLOv9-E detector, MIT licensed. The earlier `icon_detect` is
-Ultralytics-based and AGPL, and jev never reads it. The captioner is OmniParser's fine-tune of
-Florence-2, MIT licensed. Its weights are laid out for Microsoft's remote code, which current
-transformers cannot run; jev loads them into transformers' own Florence-2 class instead, with the
-config and processor (tokenizer and image preprocessing) of `florence-community/Florence-2-base-ft`,
-an MIT-licensed conversion of Florence-2-base-ft to the layout that class reads.
+Ultralytics-based and AGPL, and jev never reads it. The captioner shipped in the installer is
+OmniParser's fine-tune of Florence-2, MIT licensed. Its weights are laid out for Microsoft's
+remote code, which current transformers cannot run; jev loads them into transformers' own
+Florence-2 class instead, with the config and processor of `florence-community/Florence-2-base-ft`,
+an MIT-licensed conversion of Florence-2-base-ft to the layout that class reads. `JOSLEY` is the
+same layout with different weights, and `QWEN` is Qwen3-VL-2B. Neither is in `ALL`, so
+`clicker-models fetch` and the installer do not include them. A checkout downloads one the first
+time that captioner is selected.
 """
 
 from __future__ import annotations
@@ -61,6 +64,47 @@ CAPTIONER = Weights(
     OMNIPARSER_REVISION,
     ("icon_caption/model.safetensors",),
     {"icon_caption/model.safetensors": "01b934b0fe2d07b181e2d07752f16ae27c9d0ea88ddffe13a9a003aa9680f233"},
+)
+# josley/florence-2-icon-caption is OmniParser's captioner fine-tuned further, MIT licensed, including
+# on Chinese app icons. Same remote-code tensor names, so it loads through caption.native_state.
+# Not in ALL: the installer stays on OmniParser unless CLICKER_ICON_CAPTIONER asks for this one.
+JOSLEY_REVISION = "b3b297971184fa8ea8fa112ce8c36c5ac6c316fc"
+JOSLEY = Weights(
+    "josley/florence-2-icon-caption",
+    JOSLEY_REVISION,
+    ("model.safetensors",),
+    {"model.safetensors": "08dd0a5e8521edaff9ca3af1b91696ca4eccbc404aa7f0668a08249d9a858802"},
+)
+# Qwen3-VL-2B-Instruct, Apache-2.0. One safetensors file, stored as bf16. Not in ALL: about 4 GB,
+# and only fetched when CLICKER_ICON_CAPTIONER=qwen.
+QWEN_REVISION = "89644892e4d85e24eaac8bacfd4f463576704203"
+QWEN = Weights(
+    "Qwen/Qwen3-VL-2B-Instruct",
+    QWEN_REVISION,
+    (
+        "config.json",
+        "generation_config.json",
+        "preprocessor_config.json",
+        "video_preprocessor_config.json",
+        "tokenizer_config.json",
+        "tokenizer.json",
+        "vocab.json",
+        "merges.txt",
+        "chat_template.json",
+        "model.safetensors",
+    ),
+    {
+        "config.json": "bec4b3d446efa05807365c9e1cec03ac590836879d02f3a6da879971154bdd3b",
+        "generation_config.json": "1e241830b48b397cb0900101421df5450baddc7adf01e5fc86b5615865f3bae4",
+        "preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+        "video_preprocessor_config.json": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+        "tokenizer_config.json": "c2da771801886ad9ae98181793ffd3dfb7f1af30f6f7c6a4e15d7dbba52e2399",
+        "tokenizer.json": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+        "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+        "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+        "chat_template.json": "6f8a6a55027e3da5160105556cda5dd69f6423f1c32645f6730d32de7773d0c4",
+        "model.safetensors": "7de1838c87a5349b016c26a1c3f7d2bc400a3d485f95ef39a7059ffd734977a0",
+    },
 )
 FLORENCE = Weights(
     "florence-community/Florence-2-base-ft",

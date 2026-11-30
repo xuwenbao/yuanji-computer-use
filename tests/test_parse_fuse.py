@@ -43,6 +43,28 @@ def test_an_icon_without_text_is_left_to_caption():
     assert icons[0].text is None and icons[0].text_confidence is None
 
 
+def test_a_glyph_above_its_label_names_the_icon_and_the_misread_goes():
+    """AliWorkbench's 通讯录: the person glyph OCR'd as 'O', the word sitting in the lower half."""
+    lines = [line("O", 329, 388, 345, 404), line("通讯录", 322, 410, 352, 420, conf=1.0)]
+    texts, icons = fuse(lines, [icon(312, 377, 361, 426, score=0.69)])
+    assert texts == []
+    assert icons == [Icon((312.0, 377.0, 361.0, 426.0), 0.69, "通讯录", 1.0)]
+
+
+def test_two_short_misreads_above_a_label_both_go():
+    lines = [line("曰", 320, 210, 336, 226), line("全", 322, 228, 340, 244), line("全部", 318, 248, 352, 262)]
+    texts, icons = fuse(lines, [icon(311, 205, 361, 270)])
+    assert texts == []
+    assert icons[0].text == "全部"
+
+
+def test_a_label_that_is_not_in_the_lower_half_does_not_claim_the_icon():
+    lines = [line("O", 10, 10, 20, 24), line("通讯录", 8, 28, 40, 40)]
+    texts, icons = fuse(lines, [icon(0, 0, 50, 100)])
+    assert [t for t, _, _ in texts] == ["O", "通讯录"]
+    assert icons[0].text is None
+
+
 def test_menu_rows_inside_one_tall_icon_stay_separate_lines():
     # The VLC Tools menu: one icon box covered "Customize Interface..." and "Preferences Ctrl+P".
     lines = [

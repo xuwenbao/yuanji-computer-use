@@ -10,6 +10,7 @@ import re
 from datetime import date, datetime
 
 from .models import Item, Screen
+from .platform_adapter import desktop
 
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 _MONTH = r"jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec"
@@ -67,10 +68,13 @@ def describe_offset(d: date, today: date | None = None) -> str:
 def date_hints(items: list[Item], screen: Screen, today: date | None = None) -> dict[int, str]:
     """Item index -> 'dated ...' for items containing a date, or 'near a line dated ...' for close neighbours.
 
-    The menu bar strip takes no part. Its clock is a date, and it would date every tab and button
-    under it as near a line dated today: noise, and on the Chrome tasks this was measured against, 7% of every request.
+    The menu bar strip takes no part, on a desktop that has one. Its clock is a date, and it would
+    date every tab and button under it as near a line dated today: noise, and on the Chrome tasks
+    this was measured against, 7% of every request. Windows has no such strip, so a date in a window
+    that happens to sit at the top of the display still counts.
     """
-    items = [it for it in items if not screen.in_menu_bar(it)]
+    if desktop.has_menu_bar():
+        items = [it for it in items if not screen.in_menu_bar(it)]
     dated = {it.index: d for it in items if (d := first_date(it.text, today)) is not None}
     hints = {i: f"dated {describe_offset(d, today)}" for i, d in dated.items()}
     if not dated:

@@ -1,0 +1,419 @@
+{
+  "pipeline": "omniparser-1",
+  "weights": {
+    "microsoft/OmniParser-v2.0": {
+      "revision": "f55d0750e5b94db2125ef0b45b0fa4a85ddc59b4",
+      "sha256": {
+        "icon_detect_v3/model.pt": "11c6cbb77f22569fab22d86c76407a83ec81ab89dbfe28279854822d6e3fb00c",
+        "icon_caption/model.safetensors": "01b934b0fe2d07b181e2d07752f16ae27c9d0ea88ddffe13a9a003aa9680f233"
+      }
+    },
+    "florence-community/Florence-2-base-ft": {
+      "revision": "0b03b6f15a4a211370fb204aee4e7dd48887ea37",
+      "sha256": {}
+    }
+  },
+  "platform": "linux",
+  "summary": {
+    "text": {
+      "targets": 2,
+      "hits": 2,
+      "recall": 1.0
+    },
+    "icon": {
+      "targets": 16,
+      "hits": 15,
+      "recall": 0.9375
+    },
+    "names": {
+      "targets": 16,
+      "correct": 7,
+      "wrong": 8,
+      "unnamed": 1,
+      "correct_rate": 0.4375,
+      "by_score": [
+        {
+          "score": 0.6547,
+          "name": "wrong"
+        },
+        {
+          "score": 0.7886,
+          "name": "correct"
+        },
+        {
+          "score": 0.9999,
+          "name": "correct"
+        },
+        {
+          "score": 0.922,
+          "name": "correct"
+        },
+        {
+          "score": 0.995,
+          "name": "correct"
+        },
+        {
+          "score": 0.5083,
+          "name": "wrong"
+        },
+        {
+          "score": 0.5554,
+          "name": "wrong"
+        },
+        {
+          "score": 0.5241,
+          "name": "correct"
+        },
+        {
+          "score": 0.4355,
+          "name": "correct"
+        },
+        {
+          "score": 0.3839,
+          "name": "correct"
+        },
+        {
+          "score": 0.9988,
+          "name": "wrong"
+        },
+        {
+          "score": 0.991,
+          "name": "wrong"
+        },
+        {
+          "score": 0.9438,
+          "name": "wrong"
+        },
+        {
+          "score": null,
+          "name": "unnamed"
+        },
+        {
+          "score": 0.9578,
+          "name": "wrong"
+        },
+        {
+          "score": 0.9257,
+          "name": "wrong"
+        }
+      ]
+    },
+    "cer": 0.0,
+    "seconds": {
+      "caption": 4.329,
+      "detect": 0.751,
+      "ocr": 1.416,
+      "total": 6.504,
+      "wall": 6.516
+    }
+  },
+  "images": [
+    {
+      "name": "ali-seller",
+      "tags": [
+        "zh",
+        "windows",
+        "icon-toolbar"
+      ],
+      "items": 23,
+      "seconds": {
+        "ocr": 0.736,
+        "detect": 0.796,
+        "caption": 7.319,
+        "total": 8.854,
+        "wall": 8.865
+      },
+      "targets": [
+        {
+          "kind": "icon",
+          "box": [
+            611.0,
+            161.0,
+            635.0,
+            185.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "田",
+          "name": "wrong",
+          "score": 0.6547
+        },
+        {
+          "kind": "icon",
+          "box": [
+            311.0,
+            205.0,
+            361.0,
+            260.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "全部",
+          "name": "correct",
+          "score": 0.7886
+        },
+        {
+          "kind": "icon",
+          "box": [
+            312.0,
+            377.0,
+            361.0,
+            426.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "通讯录",
+          "name": "correct",
+          "score": 0.9999
+        },
+        {
+          "kind": "icon",
+          "box": [
+            309.0,
+            435.0,
+            359.0,
+            485.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "直播",
+          "name": "correct",
+          "score": 0.922
+        },
+        {
+          "kind": "icon",
+          "box": [
+            324.0,
+            897.0,
+            351.0,
+            931.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "工作台",
+          "name": "correct",
+          "score": 0.995
+        },
+        {
+          "kind": "icon",
+          "box": [
+            1417.0,
+            95.0,
+            1444.0,
+            131.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "Rounded rectangle",
+          "name": "wrong",
+          "score": 0.5083
+        },
+        {
+          "kind": "icon",
+          "box": [
+            1481.0,
+            95.0,
+            1509.0,
+            131.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "Toggleoggleoggleoggleoggleoggleoggleoggleoggleoggleoggle pane",
+          "name": "wrong",
+          "score": 0.5554
+        },
+        {
+          "kind": "icon",
+          "box": [
+            1511.0,
+            95.0,
+            1541.0,
+            131.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "Minimize",
+          "name": "correct",
+          "score": 0.5241
+        },
+        {
+          "kind": "icon",
+          "box": [
+            1544.0,
+            95.0,
+            1574.0,
+            131.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "Maximize",
+          "name": "correct",
+          "score": 0.4355
+        },
+        {
+          "kind": "icon",
+          "box": [
+            1577.0,
+            100.0,
+            1599.0,
+            125.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "Close",
+          "name": "correct",
+          "score": 0.3839
+        },
+        {
+          "kind": "text",
+          "box": [
+            381.0,
+            191.0,
+            470.0,
+            227.0
+          ],
+          "text": "好友",
+          "hit": true,
+          "cer": 0.0,
+          "item_text": "好友",
+          "name": null,
+          "score": null
+        }
+      ]
+    },
+    {
+      "name": "explorer-desktop",
+      "tags": [
+        "zh",
+        "windows",
+        "icon-toolbar"
+      ],
+      "items": 166,
+      "seconds": {
+        "ocr": 2.095,
+        "detect": 0.706,
+        "caption": 1.339,
+        "total": 4.154,
+        "wall": 4.167
+      },
+      "targets": [
+        {
+          "kind": "icon",
+          "box": [
+            310.0,
+            132.0,
+            359.0,
+            172.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "←",
+          "name": "wrong",
+          "score": 0.9988
+        },
+        {
+          "kind": "icon",
+          "box": [
+            361.0,
+            133.0,
+            406.0,
+            170.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "→",
+          "name": "wrong",
+          "score": 0.991
+        },
+        {
+          "kind": "icon",
+          "box": [
+            458.0,
+            134.0,
+            499.0,
+            172.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "C",
+          "name": "wrong",
+          "score": 0.9438
+        },
+        {
+          "kind": "icon",
+          "box": [
+            1408.0,
+            89.0,
+            1435.0,
+            115.0
+          ],
+          "text": "",
+          "hit": false,
+          "cer": null,
+          "item_text": null,
+          "name": "unnamed",
+          "score": null
+        },
+        {
+          "kind": "icon",
+          "box": [
+            1457.0,
+            93.0,
+            1475.0,
+            112.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "□",
+          "name": "wrong",
+          "score": 0.9578
+        },
+        {
+          "kind": "icon",
+          "box": [
+            1502.0,
+            93.0,
+            1521.0,
+            114.0
+          ],
+          "text": "",
+          "hit": true,
+          "cer": null,
+          "item_text": "×",
+          "name": "wrong",
+          "score": 0.9257
+        },
+        {
+          "kind": "text",
+          "box": [
+            313.0,
+            184.0,
+            403.0,
+            218.0
+          ],
+          "text": "新建",
+          "hit": true,
+          "cer": 0.0,
+          "item_text": "新建",
+          "name": null,
+          "score": null
+        }
+      ]
+    }
+  ],
+  "captioner": "omniparser"
+}

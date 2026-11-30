@@ -316,7 +316,11 @@ class Screen:
         return f"{row}-{col}"
 
     def in_menu_bar(self, item: Item) -> bool:
-        """Whether the item sits in the strip along the top of the display, where the clock is."""
+        """Whether the item sits in the strip along the top of the display, where the clock is.
+
+        Only a desktop with that strip (`desktop.has_menu_bar`) should treat the answer as one.
+        Windows has no such strip, and a window at the top of the screen is not a menu bar.
+        """
         return item.center[1] < MENU_BAR_PT * self.scale
 
     def to_points(self, item: Item) -> tuple[float, float]:

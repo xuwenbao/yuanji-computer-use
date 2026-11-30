@@ -1,6 +1,7 @@
 from datetime import date
 
 from yuanji_computer_use.dates import date_hints, describe_offset, first_date
+from yuanji_computer_use.platform_adapter import desktop
 
 TODAY = date(2026, 9, 16)
 
@@ -54,3 +55,14 @@ def test_the_menu_bar_clock_dates_nothing(screen, make_item):
     ]
     hints = date_hints(items, screen, TODAY)
     assert hints == {2: "dated 2026-10-02 (in 16 days)", 3: "near a line dated 2026-10-02 (in 16 days)"}
+
+
+def test_a_date_at_the_top_counts_when_the_desktop_has_no_menu_bar(screen, make_item, monkeypatch):
+    monkeypatch.setattr(desktop, "has_menu_bar", lambda: False)
+    items = [
+        make_item(0, "Sep 16 01:54", x1=950, x2=1040, y1=8, y2=30),
+        make_item(1, "Settings - Memory usage", y1=66, y2=108),
+    ]
+    hints = date_hints(items, screen, TODAY)
+    assert hints[0].startswith("dated 2026-09-16")
+    assert hints[1].startswith("near a line dated 2026-09-16")

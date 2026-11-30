@@ -7,8 +7,10 @@ Pure geometry on capture pixels; no model, no PyTorch. The rules, in order:
 2. An icon box that lies mostly (`INSIDE`) within an OCR line is part of that text, and goes.
 3. An OCR line that lies mostly within an icon box is that icon's text, and leaves the lines.
    A line joins the first icon that holds it only, so one word never becomes two options.
-   Lines on more than one row do not join it: a box tall enough to cover two menu rows keeps
-   none of them, and the icon is left without text.
+   Lines on more than one row do not join it, with one exception: a glyph drawn above its label.
+   The lowest line sits in the lower half of the box and every line above it is one or two
+   characters, the glyph OCR misread. That lowest line names the icon and the short lines go.
+   A box tall enough to cover two menu rows keeps none of them, and the icon is left without text.
 4. Every other icon has no text: it is captioned later.
 
 Fusion runs on lines, before lines join into paragraphs: a paragraph's box is wide enough to
@@ -25,6 +27,7 @@ Line = tuple[str, float, Box]  # text, confidence, box
 
 ICON_OVERLAP = 0.7
 INSIDE = 0.8
+GLYPH_CHARS = 2  # a misread glyph is one or two characters; a menu row is a phrase
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,26 @@ def distinct_icons(icons: list[tuple[Box, float]], threshold: float = ICON_OVERL
     return kept
 
 
+def stacked_label(box: Box, held: list[Line]) -> Line | None:
+    """The label under a glyph, when the lines inside `box` are that shape and not one row.
+
+    A button draws the icon on top and the word underneath. OCR reads the icon as a character or
+    two, so the lines are not one row and would otherwise name nothing. The word is the lowest
+    line and its center is in the lower half of the box; every line above it is that short. A menu,
+    whose rows are phrases, is not this shape and stays unnamed here.
+    """
+    ordered = sorted(held, key=lambda ln: (ln[2][1], ln[2][0]))
+    if len(ordered) < 2 or one_row([ln[2] for ln in ordered]):
+        return None
+    label = ordered[-1]
+    mid = (box[1] + box[3]) / 2
+    if (label[2][1] + label[2][3]) / 2 <= mid:
+        return None
+    if any(len(ln[0].strip()) > GLYPH_CHARS for ln in ordered[:-1]):
+        return None
+    return label
+
+
 def fuse(lines: list[Line], icons: list[tuple[Box, float]]) -> tuple[list[Line], list[Icon]]:
     """The OCR lines that stay text, and the icons with their text or None, both in the order given."""
     taken: set[int] = set()
@@ -92,10 +115,13 @@ def fuse(lines: list[Line], icons: list[tuple[Box, float]]) -> tuple[list[Line],
         if any(inside(box, line_box) for _, _, line_box in lines):
             continue
         held = [i for i, (_, _, line_box) in enumerate(lines) if i not in taken and inside(line_box, box)]
-        if held and not one_row([lines[i][2] for i in held]):
+        label = stacked_label(box, [lines[i] for i in held]) if held and not one_row([lines[i][2] for i in held]) else None
+        if held and not one_row([lines[i][2] for i in held]) and label is None:
             held = []
         taken.update(held)
-        if held:
+        if label is not None:
+            fused.append(Icon(box, score, label[0], label[1]))
+        elif held:
             text = " ".join(lines[i][0] for i in held)
             fused.append(Icon(box, score, text, min(lines[i][1] for i in held)))
         else:

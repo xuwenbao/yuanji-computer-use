@@ -49,6 +49,14 @@ class Settings(BaseSettings):
 
     # 下面这些用 CLICKER_ 前缀。命令行有同名参数时以命令行为准。
     min_ocr_confidence: float = Field(0.3, ge=0, le=1)  # OCR 一行字的最低置信度。更低的丢掉
+    # 没有文字的图标，检测分数低于这个就不送去说明。评测里叫对和叫错的框落在同一段分数上，
+    # 抬高会把关闭、最小化一起丢掉，所以保持检测器自己的 0.05。见 eval/icons/REPORT.md。
+    min_icon_score: float = Field(0.05, ge=0, le=1)
+    # 给没有文字的图标起名的方式。omniparser 是现在的说明模型。josley 是同一结构的中文微调。
+    # qwen 是本地 Qwen3-VL-2B，一屏一次。none 不调用模型，图标标成 icon，交给决策模型看图。
+    icon_captioner: Literal["omniparser", "josley", "qwen", "none"] = "omniparser"
+    # qwen 的输入。collage 是编号拼图。window 是带编号框的窗口图。
+    icon_layout: Literal["collage", "window"] = "collage"
     max_options: int = Field(255, ge=1, le=255)  # 交给分类器的选项上限。TypeSafe Choice 最多 255 个
     abort_corner_px: int = Field(4, ge=0)  # 鼠标进入左上角这么大的方块就中止运行。单位是像素。当前未使用，见 check_abort 的 TODO
     min_confidence: float = Field(0.3, ge=0, le=1)  # 分类器置信度低于这个就停。--min-confidence 优先
@@ -84,9 +92,9 @@ class Settings(BaseSettings):
     waa_image_digest: str | None = Field(None, validation_alias="WAA_IMAGE_DIGEST")  # 基础镜像摘要。写入 run.json
     openai_api_key: str | None = Field(None, validation_alias="OPENAI_API_KEY")  # 官方 OpenAI 端点的密钥。别的端点不读它
 
-    @field_validator("writer_api", mode="before")
+    @field_validator("writer_api", "icon_captioner", "icon_layout", mode="before")
     @classmethod
-    def _lower_writer_api(cls, value: object) -> object:
+    def _lower_choice(cls, value: object) -> object:
         if isinstance(value, str):
             return value.strip().lower()
         return value

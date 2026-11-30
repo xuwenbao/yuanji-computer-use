@@ -1,0 +1,17 @@
+{
+  "tags": ["zh", "windows", "icon-toolbar"],
+  "region": [297, 85, 1623, 968],
+  "targets": [
+    {"box": [611, 161, 635, 185], "kind": "icon", "names": ["添加", "加号", "add"]},
+    {"box": [311, 205, 361, 260], "kind": "icon", "names": ["全部"]},
+    {"box": [312, 377, 361, 426], "kind": "icon", "names": ["通讯录"]},
+    {"box": [309, 435, 359, 485], "kind": "icon", "names": ["直播"]},
+    {"box": [324, 897, 351, 931], "kind": "icon", "names": ["工作台"]},
+    {"box": [1417, 95, 1444, 131], "kind": "icon", "names": ["耳机", "客服"]},
+    {"box": [1481, 95, 1509, 131], "kind": "icon", "names": ["置顶", "pin"]},
+    {"box": [1511, 95, 1541, 131], "kind": "icon", "names": ["最小化", "minimize"]},
+    {"box": [1544, 95, 1574, 131], "kind": "icon", "names": ["最大化", "maximize"]},
+    {"box": [1577, 100, 1599, 125], "kind": "icon", "names": ["关闭", "close"]},
+    {"box": [381, 191, 470, 227], "kind": "text", "text": "好友"}
+  ]
+}
