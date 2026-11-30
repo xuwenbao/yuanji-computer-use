@@ -178,9 +178,9 @@ def test_the_current_pipeline_reads_text_and_icons_off_the_file_alone(fake_model
     ImageDraw.Draw(image).ellipse((120, 20, 150, 50), outline="black", width=3)
     fake_models.lines = [("Open", 0.9, (10.0, 10.0, 50.0, 30.0))]
     fake_models.icons = [((118.0, 18.0, 152.0, 52.0), 0.7)]
-    fake_models.captions = lambda icon: "circle"
+    fake_models.captions = lambda icon: "gear"
     items, seconds = pe.current_pipeline(image)
-    assert sorted((it.text, it.source) for it in items) == [("Open", "ocr"), ("circle", "icon")]
+    assert sorted((it.text, it.source) for it in items) == [("Open", "ocr"), ("gear", "icon")]
     assert "ocr_region_pct" not in seconds and {"total", "ocr", "detect", "caption"} <= set(seconds)
 
 

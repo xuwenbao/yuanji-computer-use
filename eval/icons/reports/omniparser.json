@@ -13,6 +13,7 @@
       "sha256": {}
     }
   },
+  "icon_captioner": "omniparser",
   "platform": "linux",
   "summary": {
     "text": {
@@ -27,14 +28,14 @@
     },
     "names": {
       "targets": 16,
-      "correct": 7,
-      "wrong": 8,
-      "unnamed": 1,
-      "correct_rate": 0.4375,
+      "correct": 8,
+      "wrong": 5,
+      "unnamed": 3,
+      "correct_rate": 0.5,
       "by_score": [
         {
-          "score": 0.6547,
-          "name": "wrong"
+          "score": 0.3011,
+          "name": "correct"
         },
         {
           "score": 0.7886,
@@ -54,11 +55,11 @@
         },
         {
           "score": 0.5083,
-          "name": "wrong"
+          "name": "unnamed"
         },
         {
           "score": 0.5554,
-          "name": "wrong"
+          "name": "unnamed"
         },
         {
           "score": 0.5241,
@@ -100,11 +101,11 @@
     },
     "cer": 0.0,
     "seconds": {
-      "caption": 4.329,
-      "detect": 0.751,
-      "ocr": 1.416,
-      "total": 6.504,
-      "wall": 6.516
+      "caption": 4.239,
+      "detect": 2.891,
+      "ocr": 1.73,
+      "total": 8.866,
+      "wall": 8.886
     }
   },
   "images": [
@@ -115,13 +116,13 @@
         "windows",
         "icon-toolbar"
       ],
-      "items": 23,
+      "items": 21,
       "seconds": {
-        "ocr": 0.736,
-        "detect": 0.796,
-        "caption": 7.319,
-        "total": 8.854,
-        "wall": 8.865
+        "ocr": 1.464,
+        "detect": 4.978,
+        "caption": 7.069,
+        "total": 13.511,
+        "wall": 13.537
       },
       "targets": [
         {
@@ -135,9 +136,9 @@
           "text": "",
           "hit": true,
           "cer": null,
-          "item_text": "田",
-          "name": "wrong",
-          "score": 0.6547
+          "item_text": "Add",
+          "name": "correct",
+          "score": 0.3011
         },
         {
           "kind": "icon",
@@ -187,10 +188,10 @@
         {
           "kind": "icon",
           "box": [
-            324.0,
-            897.0,
+            325.0,
+            896.0,
             351.0,
-            931.0
+            924.0
           ],
           "text": "",
           "hit": true,
@@ -210,8 +211,8 @@
           "text": "",
           "hit": true,
           "cer": null,
-          "item_text": "Rounded rectangle",
-          "name": "wrong",
+          "item_text": "icon",
+          "name": "unnamed",
           "score": 0.5083
         },
         {
@@ -225,8 +226,8 @@
           "text": "",
           "hit": true,
           "cer": null,
-          "item_text": "Toggleoggleoggleoggleoggleoggleoggleoggleoggleoggleoggle pane",
-          "name": "wrong",
+          "item_text": "icon",
+          "name": "unnamed",
           "score": 0.5554
         },
         {
@@ -300,11 +301,11 @@
       ],
       "items": 166,
       "seconds": {
-        "ocr": 2.095,
-        "detect": 0.706,
-        "caption": 1.339,
-        "total": 4.154,
-        "wall": 4.167
+        "ocr": 1.995,
+        "detect": 0.804,
+        "caption": 1.409,
+        "total": 4.221,
+        "wall": 4.236
       },
       "targets": [
         {

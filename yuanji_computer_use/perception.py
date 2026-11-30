@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import math
 import os
+import re
 import sys
 import threading
 import time
@@ -26,7 +27,7 @@ from .parse import caption as parse_caption
 from .parse import detect as parse_detect
 from .parse import ocr as parse_ocr
 from .parse import weights as parse_weights
-from .parse.fuse import fuse
+from .parse.fuse import fuse, overlap
 from .platform_adapter import desktop
 from .timing import FIELD_TIMEOUT, OCR_AHEAD, OCR_RECTS, OCR_REGION_PCT, SCREENSHOT_TIMEOUT, URL_TIMEOUT, phase
 
@@ -308,11 +309,60 @@ def ocr(
     if bare:
         with phase(timing, "caption"):
             captions = icon_names(screen, [i.box for i in bare], cache.captions if cache is not None else None)
-        items += [
-            Item(0, text, i.score, *i.box, role="icon", source="icon") for i, text in zip(bare, captions, strict=True) if text
+        named = [
+            Item(0, caption_name(text, i.glyph), i.score, *i.box, role="icon", source="icon")
+            for i, text in zip(bare, captions, strict=True)
         ]
+        items += [it for it in drop_same_caption(named) if it.text]
     items = order_items(items)
     return order_items([items[i] for i in kept_by_budget(items, budget)])
+
+
+# A caption that names a shape instead of a control. Matched as a whole word, so "line" drops
+# "Line" and "Rounded rectangle" without touching "Close" or "Search function".
+SHAPE_WORDS = frozenset({"rectangle", "rectangles", "line", "lines", "circle", "circles", "square", "squares", "shape", "shapes"})
+CAPTION_OVERLAP = 0.3  # two icons this overlapped, with the same caption, are one control
+
+
+def caption_name(text: str, glyph: str | None) -> str:
+    """The name to keep for one caption, or empty when the model said nothing and there is no fallback.
+
+    A shape word or a caption that repeats itself is not a name: the item stays, labeled `icon`,
+    so the decision model can read the marked screenshot instead of a wrong word. A single Chinese
+    character OCR found in the box comes back when the caption is missing or was just discarded.
+    """
+    raw = " ".join(text.split())
+    if raw and (_shape_caption(raw) or _repeated(raw)):
+        raw = "icon"
+    if (not raw or raw.casefold() == "icon") and glyph:
+        return glyph
+    return raw
+
+
+def _shape_caption(text: str) -> bool:
+    return any(word in SHAPE_WORDS for word in re.findall(r"[a-z]+", text.casefold()))
+
+
+def _repeated(text: str) -> bool:
+    """Whether some run of at least two characters occurs three times in a row."""
+    folded = text.casefold()
+    for size in range(2, len(folded) // 3 + 1):
+        for start in range(len(folded) - size * 3 + 1):
+            if folded[start : start + size] * 3 in folded:
+                return True
+    return False
+
+
+def drop_same_caption(items: list[Item]) -> list[Item]:
+    """Of two icons that overlap and were given the same caption, the one with the higher score."""
+    kept: list[Item] = []
+    for item in sorted(items, key=lambda it: it.ocr_confidence, reverse=True):
+        box = (item.x1, item.y1, item.x2, item.y2)
+        same = item.text.casefold()
+        if any(same == other.text.casefold() and overlap((other.x1, other.y1, other.x2, other.y2), box) > CAPTION_OVERLAP for other in kept):
+            continue
+        kept.append(item)
+    return kept
 
 
 def icon_names(screen: Screen, boxes: list[Box], cache: parse_caption.CaptionCache | None) -> list[str]:

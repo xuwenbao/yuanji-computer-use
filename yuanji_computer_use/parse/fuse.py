@@ -11,7 +11,11 @@ Pure geometry on capture pixels; no model, no PyTorch. The rules, in order:
    The lowest line sits in the lower half of the box and every line above it is one or two
    characters, the glyph OCR misread. That lowest line names the icon and the short lines go.
    A box tall enough to cover two menu rows keeps none of them, and the icon is left without text.
-4. Every other icon has no text: it is captioned later.
+   One Chinese character alone is a glyph OCR misread, not a label: the icon is left to caption
+   and the character is kept on it as a fallback. A Latin letter or a control mark still names it.
+4. A short line sitting against an icon's bottom edge, its horizontal center inside the icon, is
+   that icon's label (the word drawn under the glyph, only partly inside the box).
+5. Every other icon has no text: it is captioned later.
 
 Fusion runs on lines, before lines join into paragraphs: a paragraph's box is wide enough to
 swallow the small icon beside it under rule 2.
@@ -28,6 +32,7 @@ Line = tuple[str, float, Box]  # text, confidence, box
 ICON_OVERLAP = 0.7
 INSIDE = 0.8
 GLYPH_CHARS = 2  # a misread glyph is one or two characters; a menu row is a phrase
+BELOW_CHARS = (2, 6)  # a word drawn under an icon, not a paragraph and not a single mark
 
 
 @dataclass(frozen=True)
@@ -38,6 +43,7 @@ class Icon:
     score: float
     text: str | None = None
     text_confidence: float | None = None  # the least confident of the lines that made `text`
+    glyph: str | None = None  # one Chinese character read inside the box, kept only if captioning fails
 
 
 def area(box: Box) -> float:
@@ -87,6 +93,29 @@ def distinct_icons(icons: list[tuple[Box, float]], threshold: float = ICON_OVERL
     return kept
 
 
+def cjk_glyph(text: str) -> bool:
+    """Whether `text` is a single Chinese character, the usual misread of a drawn icon."""
+    stripped = text.strip()
+    return len(stripped) == 1 and "\u4e00" <= stripped <= "\u9fff"
+
+
+def under(box: Box, line: Box) -> bool:
+    """Whether `line` sits against the bottom of `box`: centered on it, and no farther than half the box.
+
+    A word drawn under an icon overlaps the box's bottom edge without being mostly inside it, which
+    is why the inside-the-box rule never sees it. The line's center is in the box's x range, and
+    the gap from the box's bottom to the line's top is at most half the box's height.
+    """
+    height = box[3] - box[1]
+    if height <= 0:
+        return False
+    if not box[0] <= (line[0] + line[2]) / 2 <= box[2]:
+        return False
+    if line[1] < box[3] - height / 2:
+        return False
+    return line[1] - box[3] <= height / 2
+
+
 def stacked_label(box: Box, held: list[Line]) -> Line | None:
     """The label under a glyph, when the lines inside `box` are that shape and not one row.
 
@@ -121,9 +150,35 @@ def fuse(lines: list[Line], icons: list[tuple[Box, float]]) -> tuple[list[Line],
         taken.update(held)
         if label is not None:
             fused.append(Icon(box, score, label[0], label[1]))
+        elif len(held) == 1 and cjk_glyph(lines[held[0]][0]):
+            fused.append(Icon(box, score, glyph=lines[held[0]][0].strip()))
         elif held:
             text = " ".join(lines[i][0] for i in held)
             fused.append(Icon(box, score, text, min(lines[i][1] for i in held)))
         else:
             fused.append(Icon(box, score))
+    for index, icon in enumerate(fused):
+        if icon.text is not None:
+            continue
+        claim = _label_below(icon.box, lines, taken)
+        if claim is None:
+            continue
+        taken.add(claim)
+        text, conf, _ = lines[claim]
+        fused[index] = Icon(icon.box, icon.score, text, conf, icon.glyph)
     return [line for i, line in enumerate(lines) if i not in taken], fused
+
+
+def _label_below(box: Box, lines: list[Line], taken: set[int]) -> int | None:
+    """The closest short line against `box`'s bottom, or None."""
+    best: int | None = None
+    best_gap = 0.0
+    for index, (text, _, line_box) in enumerate(lines):
+        if index in taken or not under(box, line_box):
+            continue
+        if not BELOW_CHARS[0] <= len(text.strip()) <= BELOW_CHARS[1]:
+            continue
+        gap = abs(line_box[1] - box[3])
+        if best is None or gap < best_gap:
+            best, best_gap = index, gap
+    return best

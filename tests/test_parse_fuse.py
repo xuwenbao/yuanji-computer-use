@@ -58,6 +58,34 @@ def test_two_short_misreads_above_a_label_both_go():
     assert icons[0].text == "全部"
 
 
+def test_one_chinese_character_inside_an_icon_is_kept_as_a_fallback_not_a_name():
+    """The seller's plus button: OCR reads the glyph as 田, which is not the button's name."""
+    texts, icons = fuse([line("田", 325, 115, 345, 135, conf=0.65)], [icon(317, 107, 354, 143, score=0.23)])
+    assert texts == []
+    assert icons[0].text is None and icons[0].glyph == "田"
+
+
+def test_a_latin_letter_or_a_control_mark_still_names_the_icon():
+    _, letter = fuse([line("W", 36, 114, 52, 136)], [icon(30, 108, 64, 142)])
+    _, mark = fuse([line("+", 1290, 54, 1310, 76)], [icon(1288, 52, 1313, 80)])
+    assert letter[0].text == "W" and letter[0].glyph is None
+    assert mark[0].text == "+"
+
+
+def test_a_short_word_against_the_bottom_names_the_icon():
+    """工作台: the word overlaps the icon's bottom edge, so it is not mostly inside the box."""
+    lines = [line("工作台", 32, 875, 62, 885, conf=0.99)]
+    texts, icons = fuse(lines, [icon(35, 850, 61, 878, score=0.06)])
+    assert texts == []
+    assert icons == [Icon((35.0, 850.0, 61.0, 878.0), 0.06, "工作台", 0.99)]
+
+
+def test_a_line_far_below_an_icon_stays_text():
+    texts, icons = fuse([line("工作台", 32, 920, 62, 930)], [icon(35, 850, 61, 878)])
+    assert [t for t, _, _ in texts] == ["工作台"]
+    assert icons[0].text is None
+
+
 def test_a_label_that_is_not_in_the_lower_half_does_not_claim_the_icon():
     lines = [line("O", 10, 10, 20, 24), line("通讯录", 8, 28, 40, 40)]
     texts, icons = fuse(lines, [icon(0, 0, 50, 100)])

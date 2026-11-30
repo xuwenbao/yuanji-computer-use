@@ -477,6 +477,50 @@ def test_qwen_names_the_screen_once(fake_models, monkeypatch):
     assert fake_models.calls["caption"] == 0
 
 
+def _marked(size, boxes):
+    image = Image.new("RGB", size, "white")
+    draw = ImageDraw.Draw(image)
+    for box in boxes:
+        draw.rectangle(box, outline="black", width=2)
+    return image
+
+
+def test_one_chinese_character_is_captioned_and_comes_back_if_the_caption_is_useless(fake_models):
+    """The plus button reads as 田. Add replaces it; a shape caption gives the character back."""
+    box = (317.0, 107.0, 354.0, 143.0)
+    image = _marked((400, 200), [(317, 107, 354, 143)])
+    fake_models.lines = [line("田", 325, 115, 345, 135, conf=0.65)]
+    fake_models.icons = [(box, 0.23)]
+    fake_models.captions = lambda icon: "Add"
+    assert found(page_screen(image)) == [("Add", "icon")]
+    fake_models.captions = lambda icon: "Rounded rectangle"
+    assert found(page_screen(image)) == [("田", "icon")]
+
+
+def test_the_word_under_an_icon_names_it_without_a_caption(fake_models):
+    image = _marked((120, 900), [(35, 850, 61, 878)])
+    fake_models.lines = [line("工作台", 32, 875, 62, 885, conf=0.99)]
+    fake_models.icons = [((35.0, 850.0, 61.0, 878.0), 0.06)]
+    fake_models.captions = lambda icon: "Uncomm&ent"
+    assert found(page_screen(image)) == [("工作台", "icon+ocr")]
+    assert fake_models.calls["caption"] == 0
+
+
+def test_two_overlapping_icons_with_one_caption_collapse(fake_models):
+    image = _marked((1400, 120), [(1288, 52, 1313, 80), (1298, 48, 1333, 82)])
+    fake_models.icons = [((1288.0, 52.0, 1313.0, 80.0), 0.38), ((1298.0, 48.0, 1333.0, 82.0), 0.08)]
+    fake_models.captions = lambda icon: "Close"
+    assert found(page_screen(image)) == [("Close", "icon")]
+
+
+def test_a_shape_or_a_repeated_caption_is_left_unnamed(fake_models):
+    fake_models.icons = [((300.0, 20.0, 340.0, 60.0), 0.51)]
+    fake_models.captions = lambda icon: "Rounded rectangle"
+    assert found(page_screen()) == [("icon", "icon")]
+    fake_models.captions = lambda icon: "Toggleoggleoggleoggle pane"
+    assert found(page_screen()) == [("icon", "icon")]
+
+
 def test_the_item_criteria_name_an_icon_as_one(fake_models):
     from yuanji_computer_use.decide import item_criteria
 
