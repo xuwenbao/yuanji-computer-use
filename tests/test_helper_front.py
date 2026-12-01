@@ -46,8 +46,8 @@ class ClosedLock:
 
 @pytest.fixture
 def jev_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("JEV_HOME", str(tmp_path / "jev"))
-    return tmp_path / "jev"
+    monkeypatch.setenv("YUANJI_COMPUTER_USE_HOME", str(tmp_path / "yuanji-computer-use"))
+    return tmp_path / "yuanji-computer-use"
 
 
 @pytest.fixture(autouse=True)
@@ -184,7 +184,7 @@ def test_a_print_during_a_call_goes_to_the_log_and_not_the_reply(jev_home, fake_
     result = run(go())
     assert not result.is_error
     assert "from the call" not in result.content[0].text
-    assert "from the call" in (jev_home / "state" / "jev.log").read_text(encoding="utf-8")
+    assert "from the call" in (jev_home / "state" / "yuanji-computer-use.log").read_text(encoding="utf-8")
     assert "from the call" not in capsys.readouterr().out
 
 

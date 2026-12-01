@@ -28,7 +28,7 @@ NEVER = frozenset(
         # the system's own guards and controls
         "consent", "lockapp", "logonui", "credentialuibroker", "systemsettings", "taskmgr", "regedit", "mmc",
         # this program, including the names of the earlier split builds
-        "clicker", "jev", "jev-helper", "clicker-mcp",
+        "clicker", "jev", "jev-helper", "clicker-mcp", "yuanji-computer-use",
     }
 )  # fmt: skip
 
@@ -70,6 +70,6 @@ class Gate:
         if not key:
             raise Denied("no app is in front, so there is nothing to drive")
         if key in NEVER or key in self.host:
-            raise Denied(f"{app} is never driven by jev")
+            raise Denied(f"{app} is never driven by yuanji-computer-use")
         if typing and key in CLICK_ONLY:
             raise Denied(f"{app} may only be clicked and scrolled, not typed into")

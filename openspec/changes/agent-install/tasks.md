@@ -12,7 +12,7 @@
 ## 3. 打包
 
 - [x] 3.1 `clicker.iss` 把 `skills\yuanji-computer-use` 装到 `{app}\skills\yuanji-computer-use`
-- [x] 3.2 `build-helper.ps1` 写出 `clicker-setup-<版本>.sha256`
+- [x] 3.2 `build-helper.ps1` 写出 `yuanji-computer-use-<版本>.sha256`
 
 ## 4. 测试
 

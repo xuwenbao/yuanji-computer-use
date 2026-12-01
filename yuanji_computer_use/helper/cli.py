@@ -41,7 +41,7 @@ class Commands:
         sub = parser.add_subparsers(dest="command", required=True)
         sub.add_parser("mcp", help="serve the MCP tools on stdio and drive the screen")
         sub.add_parser("status", help="this program's version, and whether its models are installed")
-        sub.add_parser("setup", help="show or write how an agent starts jev")
+        sub.add_parser("setup", help="show or write how an agent starts yuanji-computer-use")
         args = parser.parse_args(argv)
         if args.command == "mcp":
             Commands.serve_mcp()

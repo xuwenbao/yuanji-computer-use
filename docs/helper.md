@@ -1,6 +1,6 @@
-# jev as MCP tools (Windows)
+# yuanji-computer-use as MCP tools (Windows)
 
-Other agents (Claude Code, Cursor, Codex, any MCP client) can hand jev a goal, or drive the screen
+Other agents (Claude Code, Cursor, Codex, any MCP client) can hand yuanji-computer-use a goal, or drive the screen
 through it step by step, over [MCP](https://modelcontextprotocol.io). The agent starts one
 process, and that process does the work:
 
@@ -15,18 +15,18 @@ them move the mouse at a time. The one that does not get it is told `busy` and s
 Windows releases the mutex if the holder crashes.
 
 The MCP handshake stays light: it imports the front and FastMCP, and nothing of PyTorch. The first
-tool call loads the perception and the desktop adapter, reads `%LOCALAPPDATA%\jev\.env`, and sends
-later prints to `state\jev.log`, so they never mix with the protocol on stdout.
+tool call loads the perception and the desktop adapter, reads `%LOCALAPPDATA%\yuanji-computer-use\.env`, and sends
+later prints to `state\yuanji-computer-use.log`, so they never mix with the protocol on stdout.
 
-jev is a tool. It does not ask the user a question, and it does not send a request back to the
+yuanji-computer-use is a tool. It does not ask the user a question, and it does not send a request back to the
 agent. A refused app comes back as an error.
 
 Windows only for now. Like the rest of the Windows adapter, it is untested on a real machine.
 
 ## Install
 
-`scripts\build-helper.ps1` builds `clicker-setup-<version>.exe` (Inno Setup, per user, no admin) and
-writes `clicker-setup-<version>.sha256` beside it. The installer includes `clicker.exe` and the perception's
+`scripts\build-helper.ps1` builds `yuanji-computer-use-<version>.exe` (Inno Setup, per user, no admin) and
+writes `yuanji-computer-use-<version>.sha256` beside it. The installer includes `clicker.exe` and the perception's
 model files. An agent can install it from those local files: [paste this prompt](agent-install.md).
 Run the installer once. It installs to `%LOCALAPPDATA%\Programs\clicker\`: `clicker.exe`, `_internal\`,
 `models\`, `skills\yuanji-computer-use\`, `agent-prompt.md`, `如何接入智能体.txt`, and `version.txt`. A manual
@@ -40,8 +40,8 @@ as MSIX does not inherit `PATH`.
 ```json
 {
   "mcpServers": {
-    "jev": {
-      "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\jev\\clicker.exe",
+    "yuanji-computer-use": {
+      "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\clicker\\clicker.exe",
       "args": ["mcp"]
     }
   }
@@ -54,7 +54,7 @@ beside the executable, and whether `.env` holds `TYPESAFE_API_KEY` and a writer 
 names only, never a value.
 
 WorkBuddy does not start a server from its `mcp.json` until the user trusts it: in WorkBuddy's
-MCP manager, under 我的 MCP, find jev and click 信任. `clicker setup --host workbuddy --write` says so
+MCP manager, under 我的 MCP, find yuanji-computer-use and click 信任. `clicker setup --host workbuddy --write` says so
 on its `next:` line.
 
 Run the installer again to upgrade. It stays in the same folder, so the MCP config does not
@@ -68,18 +68,19 @@ From a checkout, without a frozen build:
 ```json
 {
   "mcpServers": {
-    "jev": {
+    "yuanji-computer-use": {
       "command": "uv",
-      "args": ["run", "--directory", "C:\\path\\to\\jev", "jev", "mcp"]
+      "args": ["run", "--directory", "C:\\path\\to\\yuanji-computer-use", "clicker", "mcp"]
     }
   }
 }
 ```
 
-`clicker mcp` reads its keys from `%LOCALAPPDATA%\jev\.env` (the same variables as the repo's `.env`;
+`clicker mcp` reads its keys from `%LOCALAPPDATA%\yuanji-computer-use\.env` (the same variables as the repo's `.env`;
 `TYPESAFE_API_KEY` is required for `run_goal`) and writes its log to
-`%LOCALAPPDATA%\jev\state\jev.log` and every run to `%LOCALAPPDATA%\jev\runs\`. `JEV_HOME` moves
-all of it. A checkout has no bundled models: fetch them once with `uv run clicker-models fetch`,
+`%LOCALAPPDATA%\yuanji-computer-use\state\yuanji-computer-use.log` and every run to
+`%LOCALAPPDATA%\yuanji-computer-use\runs\`. `YUANJI_COMPUTER_USE_HOME` moves all of it, and `JEV_HOME`
+still does when the new variable is unset. An `.env` left in `%LOCALAPPDATA%\yuanji-computer-use` is copied once. A checkout has no bundled models: fetch them once with `uv run clicker-models fetch`,
 or the first look downloads them and waits. The installed `clicker.exe` reads the `models` folder
 beside it and does not download.
 
@@ -91,7 +92,7 @@ Every tool acts on the real machine; there is no dry run.
 
 | tool | what it does |
 |---|---|
-| `run_goal` | the first tool for a desktop task: hand jev the whole goal in one sentence; its own loop drives to the end, sends each action as a progress notification, and returns the answer, every action, the run folder, and the last screen |
+| `run_goal` | the first tool for a desktop task: hand yuanji-computer-use the whole goal in one sentence; its own loop drives to the end, sends each action as a progress notification, and returns the answer, every action, the run folder, and the last screen |
 | `inspect_screen` | read the screen without acting: elements with numbers, roles, boxes in screen points, a `state_id`, and the marked screenshot |
 | `get_app_state` | bring an app forward when given, then read as `inspect_screen` |
 | `click`, `type_text`, `set_value`, `scroll` | act on an element of the latest state, or on a point |
@@ -113,7 +114,7 @@ Every input goes through one gate in this process, `run_goal`'s as much as the p
 Nothing is asked:
 
 - Never driven: terminals and shells, UAC, the lock and sign-in screens, Settings, Task Manager,
-  jev itself, and the agent that asked (this process's parent processes). The call returns
+  yuanji-computer-use itself, and the agent that asked (this process's parent processes). The call returns
   `forbidden`.
 - Click only: IDEs and code editors may be clicked and scrolled, never typed into.
 - Everything else is driven as soon as it is called.

@@ -19,6 +19,7 @@ from getpass import getpass
 from pathlib import Path
 
 from . import home
+from .home import Home
 
 HOSTS = ("cursor", "claude-code", "claude-desktop", "codex", "workbuddy")
 LABELS = {
@@ -36,17 +37,19 @@ WRITER_MODEL = "CLICKER_WRITER_MODEL"
 ANSWER_MODEL = "CLICKER_ANSWER_MODEL"
 COMPATIBLE = (WRITER_URL, WRITER_KEY, WRITER_MODEL, ANSWER_MODEL)
 STEPS = ("选择助手", "选择生效范围", "安装使用说明", "确认写入", "保存密钥")
+SERVER = "yuanji-computer-use"
+LEGACY_SERVER = "jev"
 
 
 class SetupError(Exception):
     """A choice the command will not carry out."""
 
 
-TYPESAFE_NOTE = "TYPESAFE_API_KEY：jev 每一步决定点哪里，用的是 TypeSafe 的分类器。没有它，run_goal 不能运行。"
+TYPESAFE_NOTE = "TYPESAFE_API_KEY：yuanji-computer-use 每一步决定点哪里，用的是 TypeSafe 的分类器。没有它，run_goal 不能运行。"
 
 
 class Guide:
-    """Install jev for an agent: MCP config, the skill, and the API key."""
+    """Install yuanji-computer-use for an agent: MCP config, the skill, and the API key."""
 
     @staticmethod
     def program_exe() -> Path:
@@ -129,6 +132,37 @@ class Guide:
         os.replace(temporary, path)
 
     @staticmethod
+    def _points_at_clicker(entry, exe: Path) -> bool:
+        """Whether an MCP entry starts this program: clicker.exe with the argument mcp."""
+        if not isinstance(entry, dict):
+            return False
+        name = Path(str(entry.get("command", ""))).name.lower()
+        return name in {"clicker.exe", "clicker"} and entry.get("args") == ["mcp"]
+
+    @staticmethod
+    def _drop_legacy_clicker(servers: dict, exe: Path) -> bool:
+        """Remove the old `jev` entry when it points at this program. Anything else stays."""
+        if not Guide._points_at_clicker(servers.get(LEGACY_SERVER), exe):
+            return False
+        del servers[LEGACY_SERVER]
+        return True
+
+    @staticmethod
+    def _claude_legacy_note(home_dir: Path | None, project: Path) -> str | None:
+        """A reminder to drop the old Claude Code server, when a config file still names it."""
+        files = [project / ".mcp.json", project / ".claude.json"]
+        if home_dir is not None:
+            files.insert(0, home_dir / ".claude.json")
+        for path in files:
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            if f'"{LEGACY_SERVER}"' in text:
+                return f"如果还留着旧的服务，运行：claude mcp remove {LEGACY_SERVER}"
+        return None
+
+    @staticmethod
     def _json_config(path: Path, exe: Path, write: bool, replace: bool) -> None:
         current = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         if not isinstance(current, dict):
@@ -140,42 +174,55 @@ class Guide:
         if not isinstance(servers, dict):
             raise SetupError(f"{path} has an mcpServers value that is not an object")
         entry = Guide.mcp_entry(exe)
-        existing = servers.get("jev")
+        existing = servers.get(SERVER)
         if existing is not None and existing != entry and not replace:
-            raise SetupError(f"{path} already configures jev differently; pass --replace")
-        servers["jev"] = entry
+            raise SetupError(f"{path} already configures {SERVER} differently; pass --replace")
+        servers[SERVER] = entry
+        removed = Guide._drop_legacy_clicker(servers, exe)
         text = json.dumps(current, indent=2) + "\n"
         Guide._print_change([f"config: {path}", text.rstrip()])
-        if write and existing != entry:
+        if write and (existing != entry or removed):
             Guide._write_text(path, text)
             print(f"wrote {path}")
 
     @staticmethod
     def _codex_config(path: Path, exe: Path, write: bool) -> None:
         text = path.read_text(encoding="utf-8") if path.exists() else ""
-        if "[mcp_servers.jev]" in text:
-            Guide._print_change([f"config: {path}", "codex already has [mcp_servers.jev]; left unchanged"])
+        lines = [f"config: {path}"]
+        if f"[mcp_servers.{LEGACY_SERVER}]" in text:
+            lines.append(f"codex still has [mcp_servers.{LEGACY_SERVER}]; delete that section yourself")
+        if f"[mcp_servers.{SERVER}]" in text:
+            lines.append(f"codex already has [mcp_servers.{SERVER}]; left unchanged")
+            Guide._print_change(lines)
             return
-        block = f'\n[mcp_servers.jev]\ncommand = {json.dumps(str(exe))}\nargs = ["mcp"]\n'
-        Guide._print_change([f"config: {path}", block.rstrip()])
+        block = f'\n[mcp_servers.{SERVER}]\ncommand = {json.dumps(str(exe))}\nargs = ["mcp"]\n'
+        lines.append(block.rstrip())
+        Guide._print_change(lines)
         if write:
             Guide._write_text(path, text + block)
             print(f"wrote {path}")
 
     @staticmethod
-    def _claude_command(scope: str, exe: Path, project: Path, write: bool, runner, which) -> None:
-        command = ["claude", "mcp", "add", "--scope", scope, "jev", "--", str(exe), "mcp"]
-        shown = f'claude mcp add --scope {scope} jev -- "{exe}" mcp'
+    def _claude_command(scope: str, exe: Path, project: Path, write: bool, runner, which, home_dir: Path | None = None) -> None:
+        command = ["claude", "mcp", "add", "--scope", scope, SERVER, "--", str(exe), "mcp"]
+        shown = f'claude mcp add --scope {scope} {SERVER} -- "{exe}" mcp'
         found = which("claude") if which else None
+        note = Guide._claude_legacy_note(home_dir, project)
         if write and found:
-            Guide._print_change([f"run: {shown}"])
+            lines = [f"run: {shown}"]
+            if note:
+                lines.append(note)
+            Guide._print_change(lines)
             result = runner(command, cwd=str(project) if scope == "project" else None)
             if result != 0:
                 raise SetupError(f"claude mcp add exited {result}")
             print("ran claude mcp add")
             return
         reason = "claude was not found on PATH" if write else "not written"
-        Guide._print_change([f"command: {shown}", reason])
+        lines = [f"command: {shown}", reason]
+        if note:
+            lines.append(note)
+        Guide._print_change(lines)
 
     @staticmethod
     def _same_tree(left: Path, right: Path) -> bool:
@@ -187,11 +234,11 @@ class Guide:
     @staticmethod
     def _copy_skill(source: Path, dest: Path, write: bool, replace: bool) -> None:
         if not source.is_dir():
-            raise SetupError(f"the jev skill is not installed beside the program at {source}")
+            raise SetupError(f"the yuanji-computer-use skill is not installed beside the program at {source}")
         Guide._print_change([f"skill: {source} -> {dest}"])
         if dest.exists() and not Guide._same_tree(source, dest):
             if not replace:
-                raise SetupError(f"{dest} already has a different jev skill; pass --replace")
+                raise SetupError(f"{dest} already has a different yuanji-computer-use skill; pass --replace")
         elif dest.exists():
             print("skill already matches")
             return
@@ -221,7 +268,9 @@ class Guide:
         appdata = appdata or roaming
         project = project.resolve()
         if host == "claude-code":
-            Guide._claude_command(scope, exe, project, write, runner or Guide._run, which if which is not None else shutil.which)
+            Guide._claude_command(
+                scope, exe, project, write, runner or Guide._run, which if which is not None else shutil.which, home
+            )
         else:
             path = Guide._config_path(host, scope, project, home, appdata)
             if path is None:
@@ -303,7 +352,7 @@ class Guide:
 
     @staticmethod
     def _codex_has_jev(path: Path) -> bool:
-        return path.is_file() and "[mcp_servers.jev]" in path.read_text(encoding="utf-8")
+        return path.is_file() and "[mcp_servers.yuanji-computer-use]" in path.read_text(encoding="utf-8")
 
     @staticmethod
     def _detected(host: str, home_dir: Path, appdata: Path, project: Path, which) -> bool:
@@ -316,13 +365,13 @@ class Guide:
     def _host_hint(host: str, home_dir: Path, appdata: Path, project: Path, which) -> str:
         if host == "claude-code":
             if Guide._finder(which)("claude"):
-                return "找到了 claude 命令：会替你运行一条命令，把 jev 加进去"
+                return "找到了 claude 命令：会替你运行一条命令，把 yuanji-computer-use 加进去"
             return "没有找到 claude 命令：只会显示一条命令，让你自己运行"
         path = Guide._config_path(host, "user", project, home_dir, appdata)
         if host == "codex" and path is not None and Guide._codex_has_jev(path):
             return "已经接好了：不会再改"
         if path is not None and path.is_file():
-            return "已经在用：会在原配置里加上 jev，其他内容不动"
+            return "已经在用：会在原配置里加上 yuanji-computer-use，其他内容不动"
         return "还没有它的配置：会新建一份"
 
     @staticmethod
@@ -361,7 +410,7 @@ class Guide:
         Guide._heading(1)
         hosts = sorted(HOSTS, key=lambda host: not Guide._detected(host, home_dir, appdata, project, which))
         options = [(LABELS[host], Guide._host_hint(host, home_dir, appdata, project, which)) for host in hosts]
-        return hosts[Guide._choose(ask, "你想在哪个编程助手里使用 jev?", options)]
+        return hosts[Guide._choose(ask, "你想在哪个编程助手里使用 yuanji-computer-use?", options)]
 
     @staticmethod
     def _choose_scope(ask, host: str, project: Path) -> tuple[str, Path]:
@@ -374,7 +423,7 @@ class Guide:
             ("只有一个项目", "只在你指定的文件夹里能用"),
         ]
         while True:
-            if Guide._choose(ask, "jev 要对哪些项目可用?", options) == 0:
+            if Guide._choose(ask, "yuanji-computer-use 要对哪些项目可用?", options) == 0:
                 return "user", project
             if host == "codex":
                 print("这个向导不写 Codex 的项目配置。请选「所有项目」。")
@@ -389,7 +438,7 @@ class Guide:
     @staticmethod
     def _choose_skill(ask, host: str, scope: str, project: Path, exe: Path, home_dir: Path) -> bool:
         Guide._heading(3)
-        print("使用说明（技能）是一份给助手看的说明书，告诉它什么时候该用 jev、遇到 busy 或 forbidden 怎么办。")
+        print("使用说明（技能）是一份给助手看的说明书，告诉它什么时候该用 yuanji-computer-use、遇到 busy 或 forbidden 怎么办。")
         dest = Guide._skill_dir(host, scope, project, home_dir)
         if dest is None:
             print(f"{LABELS[host]} 不支持安装使用说明，已跳过。")
@@ -401,7 +450,7 @@ class Guide:
         if not Guide._yes(ask, f"要把这份说明装进 {LABELS[host]} 吗?", True):
             return False
         if dest.exists() and not Guide._same_tree(source, dest):
-            return Guide._yes(ask, f"{LABELS[host]} 里已经有一份不同的 jev 使用说明。用新版替换?", False)
+            return Guide._yes(ask, f"{LABELS[host]} 里已经有一份不同的 yuanji-computer-use 使用说明。用新版替换?", False)
         return True
 
     @staticmethod
@@ -412,28 +461,28 @@ class Guide:
     def _plan_lines(host: str, scope: str, project: Path, exe: Path, home_dir: Path, appdata: Path, skill: bool, which):
         lines = []
         if host == "claude-code":
-            command = f'claude mcp add --scope {scope} jev -- "{exe}" mcp'
+            command = f'claude mcp add --scope {scope} yuanji-computer-use -- "{exe}" mcp'
             if Guide._finder(which)("claude"):
-                lines.append(f"运行这条命令，把 jev 加进 Claude Code：{command}")
+                lines.append(f"运行这条命令，把 yuanji-computer-use 加进 Claude Code：{command}")
             else:
                 lines.append(f"本机没有 claude 命令，所以只显示这条命令，请你自己运行：{command}")
         else:
             path = Guide._config_path(host, scope, project, home_dir, appdata)
             if Guide._already_set(host, path, exe):
-                lines.append(f"{path} 里已经接好 jev，不会改动")
+                lines.append(f"{path} 里已经接好 yuanji-computer-use，不会改动")
             else:
                 if path.is_file():
                     lines.append(f"修改 {path}（原文件会先备份为 {path.name}.bak）")
                 else:
                     lines.append(f"新建 {path}")
                 if host == "codex":
-                    lines.append("在文件末尾加上一段 [mcp_servers.jev]，其他内容保持原样")
+                    lines.append("在文件末尾加上一段 [mcp_servers.yuanji-computer-use]，其他内容保持原样")
                 else:
-                    lines.append("只加一项名为 jev 的条目，其他内容保持原样")
+                    lines.append("只加一项名为 yuanji-computer-use 的条目，其他内容保持原样")
                     existing = Guide._json_jev(path)
                     if existing is not None and existing != Guide.mcp_entry(exe):
-                        lines.append("原来那项 jev 指向别的程序，会被替换")
-        lines.append(f"助手启动 jev 的命令：{Guide._start_command(exe)}")
+                        lines.append("原来那项 yuanji-computer-use 指向别的程序，会被替换")
+        lines.append(f"助手启动 yuanji-computer-use 的命令：{Guide._start_command(exe)}")
         if skill:
             lines.append(f"使用说明复制到 {Guide._skill_dir(host, scope, project, home_dir)}")
         return lines
@@ -453,7 +502,7 @@ class Guide:
         except ValueError:
             return None
         servers = current.get("mcpServers") if isinstance(current, dict) else None
-        return servers.get("jev") if isinstance(servers, dict) else None
+        return servers.get("yuanji-computer-use") if isinstance(servers, dict) else None
 
     @staticmethod
     def _reload_note(host: str) -> str:
@@ -465,25 +514,25 @@ class Guide:
             return "退出并重新打开 Claude Desktop"
         if host == "codex":
             return "新开一个 Codex 会话"
-        return "在 WorkBuddy 的「MCP 服务管理」→「我的 MCP」里找到 jev，点「信任」，再新开一个会话。没点信任之前，WorkBuddy 不会启动 jev"
+        return "在 WorkBuddy 的「MCP 服务管理」→「我的 MCP」里找到 yuanji-computer-use，点「信任」，再新开一个会话。没点信任之前，WorkBuddy 不会启动 yuanji-computer-use"
 
     @staticmethod
     def _write_host(host, scope, project, exe, home_dir, appdata, skill, runner, which, done, todo) -> bool:
-        """Write the chosen host, then say in Chinese what happened. Returns whether the host can now start jev."""
+        """Write the chosen host, then say in Chinese what happened. Returns whether the host can now start yuanji-computer-use."""
         path = None if host == "claude-code" else Guide._config_path(host, scope, project, home_dir, appdata)
         existed = path is not None and path.is_file()
         untouched = path is not None and Guide._already_set(host, path, exe)
         with contextlib.redirect_stdout(io.StringIO()):
             Guide.apply(host, scope, project, exe, True, True, skill, home_dir, appdata, runner, which)
         if host == "claude-code":
-            command = f'claude mcp add --scope {scope} jev -- "{exe}" mcp'
+            command = f'claude mcp add --scope {scope} yuanji-computer-use -- "{exe}" mcp'
             if Guide._finder(which)("claude"):
                 done.append(("已运行", command))
             else:
-                todo.append(f"在终端运行这条命令，把 jev 加进 Claude Code：{command}")
+                todo.append(f"在终端运行这条命令，把 yuanji-computer-use 加进 Claude Code：{command}")
                 return False
         elif untouched:
-            done.append(("未改动", f"{path}（已经接好 jev）"))
+            done.append(("未改动", f"{path}（已经接好 yuanji-computer-use）"))
         elif existed:
             done.append(("已写入", f"{path}（原文件备份为 {path.name}.bak）"))
         else:
@@ -515,7 +564,7 @@ class Guide:
     @staticmethod
     def _choose_writer(ask, done, todo) -> list[tuple[str, str, str]]:
         """Pick the model service the writer calls. Returns the secrets still to ask for."""
-        print("写作模型：jev 遇到需要「想一想」的步骤时调用它，例如输入文字、决定打开哪个网址、")
+        print("写作模型：yuanji-computer-use 遇到需要「想一想」的步骤时调用它，例如输入文字、决定打开哪个网址、")
         print("最后回答你的问题、接手卡住的任务。没有它，这些都会被跳过。")
         options = [
             ("OpenAI 官方", "填 OPENAI_API_KEY"),
@@ -547,7 +596,7 @@ class Guide:
     @staticmethod
     def _save_keys(ask, prompt, done, todo) -> None:
         Guide._heading(5)
-        print(f"jev 的密钥和模型设置都保存到 {home.Home.env_file()}，文件里的其他设置保持不变。")
+        print(f"yuanji-computer-use 的密钥和模型设置都保存到 {home.Home.env_file()}，文件里的其他设置保持不变。")
         print()
         secrets = Guide._choose_writer(ask, done, todo)
         saved = []
@@ -568,17 +617,17 @@ class Guide:
     @staticmethod
     def _ask_setup(ask, exe: Path, home_dir: Path, appdata: Path, runner, which, prompt) -> int:
         lines = [
-            "欢迎使用 jev 安装向导",
+            "欢迎使用 yuanji-computer-use 安装向导",
             "",
-            "jev 能让你的编程助手（例如 Cursor）操作这台 Windows 电脑：点击、输入、切换窗口。",
-            "这个向导只做准备工作：告诉助手怎么启动 jev，并保存 jev 要用的密钥。",
-            "它不会操作屏幕，也不会启动 jev。",
+            "yuanji-computer-use 能让你的编程助手（例如 Cursor）操作这台 Windows 电脑：点击、输入、切换窗口。",
+            "这个向导只做准备工作：告诉助手怎么启动 yuanji-computer-use，并保存 yuanji-computer-use 要用的密钥。",
+            "它不会操作屏幕，也不会启动 yuanji-computer-use。",
             "",
             " → ".join(STEPS),
             "直接回车 = 选方括号里的默认项。按 Ctrl+C 随时退出，确认写入之前不会写任何文件。",
         ]
         if sys.platform != "win32":
-            lines += ["", "提示：你现在不在 Windows 上。可以照常写配置，但 jev 只能在 Windows 上操作屏幕。"]
+            lines += ["", "提示：你现在不在 Windows 上。可以照常写配置，但 yuanji-computer-use 只能在 Windows 上操作屏幕。"]
         print("\n".join(lines))
         done: list[tuple[str, str]] = []
         todo: list[str] = []
@@ -607,7 +656,7 @@ class Guide:
         if not done:
             print("  这次没有改动任何文件")
         print("\n接下来")
-        todo.append("对助手说一句：用 jev 在记事本里写一行字")
+        todo.append("对助手说一句：用 yuanji-computer-use 在记事本里写一行字")
         for number, line in enumerate(todo, 1):
             print(f"  {number}. {line}")
         return 0
@@ -624,7 +673,9 @@ class Guide:
         is_tty=None,
         prompt=getpass,
     ) -> int:
-        parser = argparse.ArgumentParser(prog="clicker setup", description="Show or write how an agent starts jev.")
+        parser = argparse.ArgumentParser(
+            prog="clicker setup", description="Show or write how an agent starts yuanji-computer-use."
+        )
         parser.add_argument("--host", choices=HOSTS)
         parser.add_argument("--scope", choices=("user", "project"), default="user")
         parser.add_argument("--project", type=Path)
@@ -634,6 +685,7 @@ class Guide:
         parser.add_argument("--key", action="store_true")
         args = parser.parse_args(argv)
         try:
+            Home.migrate_env()
             if args.key:
                 if args.host or args.skill or args.write or args.replace:
                     raise SetupError("--key is run on its own")

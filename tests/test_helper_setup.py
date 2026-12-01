@@ -19,7 +19,7 @@ def test_a_pipe_must_name_the_host(tmp_path):
 
 def _wizard(tmp_path, monkeypatch, answers, secrets=(), **kwargs):
     """Run the terminal wizard with a skill beside the program, and no claude on PATH."""
-    monkeypatch.setenv("JEV_HOME", str(tmp_path / "yuanji-computer-use"))
+    monkeypatch.setenv("YUANJI_COMPUTER_USE_HOME", str(tmp_path / "yuanji-computer-use"))
     source = tmp_path / "app" / "skills" / "yuanji-computer-use"
     source.mkdir(parents=True, exist_ok=True)
     (source / "SKILL.md").write_text("skill", encoding="utf-8")
@@ -45,7 +45,7 @@ def test_a_terminal_writes_only_after_yes(tmp_path, capsys, monkeypatch):
     assert not (tmp_path / "home" / ".cursor" / "mcp.json").exists()
     assert _wizard(tmp_path, monkeypatch, ["Cursor", "", "", "y", ""]) == 0
     saved = json.loads((tmp_path / "home" / ".cursor" / "mcp.json").read_text(encoding="utf-8"))
-    assert saved["mcpServers"]["jev"]["args"] == ["mcp"]
+    assert saved["mcpServers"]["yuanji-computer-use"]["args"] == ["mcp"]
     assert (tmp_path / "home" / ".cursor" / "skills" / "yuanji-computer-use" / "SKILL.md").is_file()
     out = capsys.readouterr().out
     assert "已新建" in out
@@ -59,7 +59,7 @@ def test_a_host_already_configured_is_listed_first_and_is_the_default(tmp_path, 
     assert _wizard(tmp_path, monkeypatch, ["", "", "n", "y", ""]) == 0
     assert "  1. WorkBuddy" in capsys.readouterr().out
     assert json.loads(path.read_text(encoding="utf-8"))["mcpServers"]["other"] == {"command": "x"}
-    assert "jev" in json.loads(path.read_text(encoding="utf-8"))["mcpServers"]
+    assert "yuanji-computer-use" in json.loads(path.read_text(encoding="utf-8"))["mcpServers"]
 
 
 def test_claude_desktop_skips_the_scope_and_the_skill(tmp_path, capsys, monkeypatch):
@@ -68,7 +68,7 @@ def test_claude_desktop_skips_the_scope_and_the_skill(tmp_path, capsys, monkeypa
     assert "只支持所有项目" in out
     assert "不支持安装使用说明" in out
     saved = json.loads((tmp_path / "roaming" / "Claude" / "claude_desktop_config.json").read_text(encoding="utf-8"))
-    assert saved["mcpServers"]["jev"]["args"] == ["mcp"]
+    assert saved["mcpServers"]["yuanji-computer-use"]["args"] == ["mcp"]
 
 
 def test_the_wizard_saves_a_model_key_and_skips_a_blank_one(tmp_path, monkeypatch):
@@ -165,8 +165,10 @@ def test_workbuddy_merges_its_config_and_copies_the_skill(tmp_path):
     assert _main(tmp_path, ["--host", "workbuddy", "--skill", "--write"], exe=exe) == 0
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["mcpServers"]["other"] == {"command": "x"}
-    assert saved["mcpServers"]["jev"] == {"command": str(exe), "args": ["mcp"]}
-    assert (tmp_path / "home" / ".workbuddy" / "skills" / "yuanji-computer-use" / "SKILL.md").read_text(encoding="utf-8") == "skill"
+    assert saved["mcpServers"]["yuanji-computer-use"] == {"command": str(exe), "args": ["mcp"]}
+    assert (tmp_path / "home" / ".workbuddy" / "skills" / "yuanji-computer-use" / "SKILL.md").read_text(
+        encoding="utf-8"
+    ) == "skill"
 
 
 def test_workbuddy_write_says_the_server_needs_trust(tmp_path, capsys):
@@ -193,26 +195,48 @@ def test_json_merge_keeps_other_entries_and_writes_a_backup(tmp_path):
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["theme"] == "dark"
     assert saved["mcpServers"]["other"] == {"command": "x"}
-    assert saved["mcpServers"]["jev"] == {"command": str(exe), "args": ["mcp"]}
+    assert saved["mcpServers"]["yuanji-computer-use"] == {"command": str(exe), "args": ["mcp"]}
     assert "other" in path.with_name("mcp.json.bak").read_text(encoding="utf-8")
 
 
 def test_a_different_jev_entry_needs_replace(tmp_path):
     path = tmp_path / "home" / ".cursor" / "mcp.json"
     path.parent.mkdir(parents=True)
-    original = json.dumps({"mcpServers": {"jev": {"command": "old", "args": ["mcp"]}}})
+    original = json.dumps({"mcpServers": {"yuanji-computer-use": {"command": "old", "args": ["mcp"]}}})
     path.write_text(original, encoding="utf-8")
     assert _main(tmp_path, ["--host", "cursor", "--write"]) == 2
     assert path.read_text(encoding="utf-8") == original
     exe = tmp_path / "app" / "clicker.exe"
     assert _main(tmp_path, ["--host", "cursor", "--write", "--replace"], exe=exe) == 0
-    assert json.loads(path.read_text(encoding="utf-8"))["mcpServers"]["jev"]["command"] == str(exe)
+    assert json.loads(path.read_text(encoding="utf-8"))["mcpServers"]["yuanji-computer-use"]["command"] == str(exe)
+
+
+def test_writing_the_new_server_drops_a_clicker_jev_entry(tmp_path):
+    path = tmp_path / "home" / ".cursor" / "mcp.json"
+    path.parent.mkdir(parents=True)
+    exe = tmp_path / "app" / "clicker.exe"
+    path.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "other": {"command": "x"},
+                    "jev": {"command": str(exe), "args": ["mcp"]},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert _main(tmp_path, ["--host", "cursor", "--write"], exe=exe) == 0
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert "jev" not in saved["mcpServers"]
+    assert saved["mcpServers"]["other"] == {"command": "x"}
+    assert saved["mcpServers"]["yuanji-computer-use"] == {"command": str(exe), "args": ["mcp"]}
 
 
 def test_codex_keeps_an_existing_section(tmp_path, capsys):
     path = tmp_path / "home" / ".codex" / "config.toml"
     path.parent.mkdir(parents=True)
-    original = '[mcp_servers.jev]\ncommand = "old"\n'
+    original = '[mcp_servers.yuanji-computer-use]\ncommand = "old"\n'
     path.write_text(original, encoding="utf-8")
     assert _main(tmp_path, ["--host", "codex", "--write", "--replace"]) == 0
     assert path.read_text(encoding="utf-8") == original
@@ -252,16 +276,19 @@ def test_claude_code_prints_the_command_and_a_stand_in_runs_it(tmp_path):
         )
         == 0
     )
-    assert ran == [(["claude", "mcp", "add", "--scope", "project", "jev", "--", str(exe), "mcp"], str(project.resolve()))]
+    assert ran == [
+        (["claude", "mcp", "add", "--scope", "project", "yuanji-computer-use", "--", str(exe), "mcp"], str(project.resolve()))
+    ]
 
 
 def test_key_is_refused_when_stdin_is_not_a_terminal(tmp_path, monkeypatch):
-    monkeypatch.setenv("JEV_HOME", str(tmp_path / "yuanji-computer-use"))
+    monkeypatch.setenv("YUANJI_COMPUTER_USE_HOME", str(tmp_path / "yuanji-computer-use"))
     assert setup.Guide.main(["--key"], is_tty=lambda: False, prompt=lambda _label: "secret") == 2
     assert not (tmp_path / "yuanji-computer-use" / ".env").exists()
 
+
 def test_key_keeps_the_other_variables(tmp_path, monkeypatch):
-    monkeypatch.setenv("JEV_HOME", str(tmp_path / "yuanji-computer-use"))
+    monkeypatch.setenv("YUANJI_COMPUTER_USE_HOME", str(tmp_path / "yuanji-computer-use"))
     env = tmp_path / "yuanji-computer-use" / ".env"
     env.parent.mkdir()
     env.write_text("OTHER=1\nTYPESAFE_API_KEY=old\n", encoding="utf-8")

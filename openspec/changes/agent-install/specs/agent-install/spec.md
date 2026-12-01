@@ -65,7 +65,7 @@ Claude Code SHALL 生成 `claude mcp add --scope <scope> jev -- "<exe>" mcp`。�
 - **THEN** 命令拒绝，目标内容不变
 
 ### Requirement: 安装技能与使用技能
-仓库 SHALL 提供 `skills/yuanji-computer-use-install` 与 `skills/yuanji-computer-use`。安装技能 SHALL 写明在用户要安装、升级或检查 jev 时触发，在开发 jev 或只使用工具时不触发，并要求核对本地安装包的 SHA-256、在用户批准后才静默安装、不在对话里索要密钥、不直接运行 `clicker mcp`。使用技能 SHALL 写明在 jev 的工具可用且用户要操作桌面时触发。安装程序 SHALL 把 `skills\yuanji-computer-use` 装到 `{app}\skills\yuanji-computer-use`。构建 SHALL 在安装包旁边写出 `clicker-setup-<版本>.sha256`，每一卷一行。
+仓库 SHALL 提供 `skills/yuanji-computer-use-install` 与 `skills/yuanji-computer-use`。安装技能 SHALL 写明在用户要安装、升级或检查 jev 时触发，在开发 jev 或只使用工具时不触发，并要求核对本地安装包的 SHA-256、在用户批准后才静默安装、不在对话里索要密钥、不直接运行 `clicker mcp`。使用技能 SHALL 写明在 jev 的工具可用且用户要操作桌面时触发。安装程序 SHALL 把 `skills\yuanji-computer-use` 装到 `{app}\skills\yuanji-computer-use`。构建 SHALL 在安装包旁边写出 `yuanji-computer-use-<版本>.sha256`，每一卷一行。
 
 #### Scenario: 技能文件在仓库里
 - **WHEN** 查看仓库的 `skills/yuanji-computer-use-install` 与 `skills/yuanji-computer-use`

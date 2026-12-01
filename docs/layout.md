@@ -68,7 +68,7 @@ tests/            pure logic: dates, merging, reading order, echo filter, config
 waa_overlay/      what `scripts/waa setup` copies into WindowsAgentArena: the agent module
                   and the runner that builds it
 packaging/windows/ the PyInstaller spec for clicker.exe, its entry script, and the Inno Setup script
-scripts/          `sandbox`, `waa`, and `build-helper.ps1` (builds clicker-setup.exe, models included)
+scripts/          `sandbox`, `waa`, and `build-helper.ps1` (builds yuanji-computer-use-<version>.exe, models included)
 ```
 
 A Linux port adds a third adapter over xdotool and AT-SPI, and one line in

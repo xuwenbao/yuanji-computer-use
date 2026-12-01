@@ -30,9 +30,9 @@
 
 [Setup]
 AppId={{7C4E9A21-5B18-4D6F-A3E2-91F0C8B64D27}}
-AppName=jev
+AppName=yuanji-computer-use
 AppVersion={#Version}
-AppPublisher=jev
+AppPublisher=yuanji-computer-use
 VersionInfoVersion={#Version}
 DefaultDirName={localappdata}\Programs\clicker
 DisableDirPage=yes
@@ -42,7 +42,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=..\..\dist
-OutputBaseFilename=clicker-setup-{#Version}
+OutputBaseFilename=yuanji-computer-use-{#Version}
 Compression=lzma2/max
 SolidCompression=no
 DiskSpanning=yes
@@ -50,7 +50,7 @@ WizardStyle=modern
 CloseApplications=yes
 CloseApplicationsFilter={#AppExe}
 RestartApplications=no
-UninstallDisplayName=jev
+UninstallDisplayName=yuanji-computer-use
 
 [Files]
 Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -73,7 +73,7 @@ begin
   Result :=
     '{' + #13#10 +
     '  "mcpServers": {' + #13#10 +
-    '    "jev": {' + #13#10 +
+    '    "yuanji-computer-use": {' + #13#10 +
     '      "command": "' + Path + '",' + #13#10 +
     '      "args": ["mcp"]' + #13#10 +
     '    }' + #13#10 +

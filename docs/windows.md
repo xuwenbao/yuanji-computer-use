@@ -24,5 +24,5 @@ No permission prompt is needed. What differs from macOS:
   with the same arguments, or `... yuanji_computer_use inspect` for `clicker-inspect`.
 
 Other agents can use jev on Windows as MCP tools through the installed `clicker.exe` (`clicker mcp`).
-`clicker-setup` carries the model files, so that install does not run `clicker-models fetch`; see
+`yuanji-computer-use-<version>` carries the model files, so that install does not run `clicker-models fetch`; see
 [helper and MCP server](helper.md).

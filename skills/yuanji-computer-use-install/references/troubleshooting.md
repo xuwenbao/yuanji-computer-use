@@ -8,11 +8,11 @@
 
 看配置里的命令是不是 `clicker.exe` 的绝对路径，参数是不是 `mcp`。改完配置后要重启或重新加载宿主。Claude Code 需要 `claude` 在 PATH 上，`clicker setup --write` 才会真正执行那条 `claude mcp add`。
 
-WorkBuddy 读到 `mcp.json` 里的 jev 之后，还要用户在「MCP 服务管理」→「我的 MCP」里点「信任」。没有信任时它不会启动 `clicker.exe`，重启也没用。信任记录在 `%USERPROFILE%\.workbuddy\mcp-approvals.json`，和这条配置的内容绑定：`clicker setup --replace` 改了配置之后，要再信任一次。
+WorkBuddy 读到 `mcp.json` 里的 yuanji-computer-use 之后，还要用户在「MCP 服务管理」→「我的 MCP」里点「信任」。没有信任时它不会启动 `clicker.exe`，重启也没用。信任记录在 `%USERPROFILE%\.workbuddy\mcp-approvals.json`，和这条配置的内容绑定：`clicker setup --replace` 改了配置之后，要再信任一次。
 
 ## `TYPESAFE_API_KEY: no` 或 `writer: no`
 
-`clicker status` 只看 `%LOCALAPPDATA%\jev\.env` 里有没有这些名字。请用户在自己的终端运行 `clicker.exe setup` 补上，再运行一次 `clicker status`。
+`clicker status` 只看 `%LOCALAPPDATA%\yuanji-computer-use\.env` 里有没有这些名字。请用户在自己的终端运行 `clicker.exe setup` 补上，再运行一次 `clicker status`。
 
 ## `takeover unavailable`
 
@@ -24,4 +24,4 @@ WorkBuddy 读到 `mcp.json` 里的 jev 之后，还要用户在「MCP 服务管�
 
 ## 安装包分卷缺失
 
-`clicker-setup-<版本>.exe` 和 `clicker-setup-<版本>-1.bin` 必须在同一个目录。缺了分卷，安装程序无法继续。哈希文件里每一卷一行。
+`yuanji-computer-use-<版本>.exe` 和 `yuanji-computer-use-<版本>-1.bin` 必须在同一个目录。缺了分卷，安装程序无法继续。哈希文件里每一卷一行。

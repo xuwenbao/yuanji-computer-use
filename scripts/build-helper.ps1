@@ -1,5 +1,5 @@
 ﻿<#
-Build the per-user installer clicker-setup-<version>.exe, on Windows.
+Build the per-user installer yuanji-computer-use-<version>.exe, on Windows.
 
     scripts\build-helper.ps1                         unsigned
     scripts\build-helper.ps1 -Thumbprint <sha1>      signed with a code-signing certificate in your store
@@ -91,8 +91,8 @@ try {
     & $iscc "$root\packaging\windows\clicker.iss" "/DVersion=$version" "/DDistDir=$distArg" "/DModelsDir=$modelsArg" "/DSkillsDir=$skillsArg" "/DInstallSkillDir=$installSkillArg" "/DPromptFile=$promptArg" "/DGuideFile=$guideArg" "/O$outDir"
     if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
-    $pieces = @(Get-ChildItem -LiteralPath $outDir -Filter "clicker-setup-$version*" | Where-Object { $_.Extension -ne ".sha256" })
-    if ($pieces.Count -eq 0) { throw "ISCC produced no clicker-setup-$version file" }
+    $pieces = @(Get-ChildItem -LiteralPath $outDir -Filter "yuanji-computer-use-$version*" | Where-Object { $_.Extension -ne ".sha256" })
+    if ($pieces.Count -eq 0) { throw "ISCC produced no yuanji-computer-use-$version file" }
     if ($Thumbprint) {
         foreach ($piece in ($pieces | Where-Object { $_.Extension -eq ".exe" })) {
             signtool sign /sha1 $Thumbprint /fd SHA256 /tr $TimestampUrl /td SHA256 $piece.FullName
@@ -107,5 +107,5 @@ try {
         Write-Output "sha256: $sha"
     }
     # One line per volume, so an agent can check the files beside the installer.
-    Set-Content -LiteralPath (Join-Path $outDir "clicker-setup-$version.sha256") -Value ($sums -join "`n") -Encoding ascii -NoNewline
+    Set-Content -LiteralPath (Join-Path $outDir "yuanji-computer-use-$version.sha256") -Value ($sums -join "`n") -Encoding ascii -NoNewline
 } finally { Pop-Location }

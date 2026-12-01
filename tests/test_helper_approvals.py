@@ -35,7 +35,17 @@ def test_the_agent_and_its_launchers_are_host_apps_but_the_desktop_is_not():
 
 
 @pytest.mark.parametrize(
-    "app", ["cmd.exe", "WindowsTerminal.exe", "powershell.exe", "consent.exe", "clicker.exe", "jev.exe", "SystemSettings.exe"]
+    "app",
+    [
+        "cmd.exe",
+        "WindowsTerminal.exe",
+        "powershell.exe",
+        "consent.exe",
+        "clicker.exe",
+        "jev.exe",
+        "yuanji-computer-use.exe",
+        "SystemSettings.exe",
+    ],
 )
 def test_never_driven_apps_are_refused_without_a_question(app):
     with pytest.raises(Denied, match="never driven"):

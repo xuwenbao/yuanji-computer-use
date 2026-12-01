@@ -1,4 +1,4 @@
-jev 已经装好。按下面三步，让你的智能体（WorkBuddy、Cursor、Claude Code、Codex 等）接上 jev。
+yuanji-computer-use 已经装好。按下面三步，让你的智能体（WorkBuddy、Cursor、Claude Code、Codex 等）接上 yuanji-computer-use。
 
 1. 复制：点一下「从下一行开始复制」那条分隔线的下一行开头，按 Ctrl+Shift+End 选中到文件末尾，再按 Ctrl+C。
 2. 粘贴：在智能体里新建一个对话，按 Ctrl+V 粘贴，然后发送。

@@ -129,20 +129,20 @@ class Service:
     def call(self, tool: str, args: dict, caller: Caller, call_id: object, progress: Callable[[str], None] | None = None) -> dict:
         """Run one tool. `progress`, when given, hears each action line a run takes, as it is taken."""
         if tool not in self.TOOLS:
-            raise ToolFailure("invalid_arguments", f"no tool {tool!r}; jev has {', '.join(self.TOOLS)}")
+            raise ToolFailure("invalid_arguments", f"no tool {tool!r}; yuanji-computer-use has {', '.join(self.TOOLS)}")
         fn = getattr(self, f"_{tool}")
         try:
             inspect.signature(fn).bind(caller, **args)
         except TypeError as e:
             raise ToolFailure("invalid_arguments", f"{tool}: {e}") from None
         if not self._lock.acquire(blocking=False):
-            raise ToolFailure("busy", "jev is already running another call; try again when it ends")
+            raise ToolFailure("busy", "yuanji-computer-use is already running another call; try again when it ends")
         cancel = threading.Event()
         self._cancels[call_id] = cancel
         desk = False
         try:
             if not self._desktop().try_acquire():
-                raise ToolFailure("busy", "another jev is driving this computer; try again when it finishes")
+                raise ToolFailure("busy", "another yuanji-computer-use is driving this computer; try again when it finishes")
             desk = True
             heard = reporting_actions(progress) if progress is not None else contextlib.nullcontext()
             with using(GuardedDesktop(current(), caller.gate, cancel)), heard:

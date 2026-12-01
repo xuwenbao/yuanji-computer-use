@@ -16,8 +16,8 @@ from yuanji_computer_use.platforms.adapter import desktop, using
 
 @pytest.fixture
 def jev_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("JEV_HOME", str(tmp_path / "jev"))
-    return tmp_path / "jev"
+    monkeypatch.setenv("YUANJI_COMPUTER_USE_HOME", str(tmp_path / "yuanji-computer-use"))
+    return tmp_path / "yuanji-computer-use"
 
 
 ITEMS = [Item(1, "Save", 1.0, 100, 200, 300, 240, role="button", source="ax"), Item(2, "Hello", 1.0, 400, 400, 600, 440)]

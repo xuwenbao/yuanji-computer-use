@@ -1,11 +1,11 @@
 """The MCP server inside `clicker.exe`: `clicker mcp` is what other agents start.
 
 It stays light until the first tool call (no PyTorch, no perception, no desktop). That call loads
-the models, then drives this computer in this process. A call is one tool and its result. jev
+the models, then drives this computer in this process. A call is one tool and its result. yuanji-computer-use
 never asks the user or the agent a question. Cancelling the call stops it at the next input.
 
 Its stdout carries the MCP protocol and nothing else. The first call sends later prints to
-`state/jev.log`. `clicker status` lives in `helper.cli`.
+`state/yuanji-computer-use.log`. `clicker status` lives in `helper.cli`.
 """
 
 from __future__ import annotations
@@ -34,15 +34,15 @@ _HANDOFFS = config.Settings.model_fields["handoffs"].default
 _MIN_CONFIDENCE = config.Settings.model_fields["min_confidence"].default
 
 INSTRUCTIONS = """\
-jev drives this Windows computer's real screen, mouse, and keyboard. It is a tool: it does what
+yuanji-computer-use drives this Windows computer's real screen, mouse, and keyboard. It is a tool: it does what
 you call and returns the result. It never asks you or the user a question, and it never asks to
 confirm an app.
 
-Start every desktop task with run_goal. Hand it the whole goal in one sentence: jev opens the app,
+Start every desktop task with run_goal. Hand it the whole goal in one sentence: yuanji-computer-use opens the app,
 runs its own cheap step loop to the end, and returns its answer, whether the goal was reached,
 every action it took, its run folder, and the last screen. A run usually takes one to three
 minutes and reports each action as progress while it runs, so wait for it and do not cancel it.
-Put everything jev cannot see on the screen into the goal, such as the facts a reply must carry
+Put everything yuanji-computer-use cannot see on the screen into the goal, such as the facts a reply must carry
 and the exact words to type, in quotes. Use inspect_screen to look without acting.
 
 The primitives (get_app_state, click, type_text, set_value, press_key, scroll, activate,
@@ -53,10 +53,10 @@ inspect_screen and hold only for its state_id; any input makes it stale, so look
 next element action. Coordinates are screen points. You are responsible for every primitive action
 you send.
 
-Terminals, shells, Settings, UAC, the lock screen, jev itself, and the agent calling these tools
+Terminals, shells, Settings, UAC, the lock screen, yuanji-computer-use itself, and the agent calling these tools
 are never driven, and that comes back as forbidden. IDEs may only be clicked. Every other app is
 driven without a confirmation. One call runs at a time: a call made while another runs, in this
-process or in another jev, fails as busy.
+process or in another yuanji-computer-use, fails as busy.
 """
 
 
@@ -71,8 +71,9 @@ class Local:
 
     def _ensure(self):
         if not self._prepared:
+            home.Home.migrate_env()
             home.Home.state_dir().mkdir(parents=True, exist_ok=True)
-            log = (home.Home.state_dir() / "jev.log").open("a", encoding="utf-8", buffering=1)
+            log = (home.Home.state_dir() / "yuanji-computer-use.log").open("a", encoding="utf-8", buffering=1)
             sys.stdout = sys.stderr = log
             config.Config.load_dotenv(home.Home.env_file())
             self._prepared = True
@@ -156,7 +157,7 @@ class Front:
     @staticmethod
     def build_server(local: Local | None = None) -> FastMCP:
         local = local or Local()
-        server = FastMCP("jev", instructions=INSTRUCTIONS)
+        server = FastMCP("yuanji-computer-use", instructions=INSTRUCTIONS)
 
         @server.tool(output_schema=None)
         async def run_goal(
@@ -166,7 +167,7 @@ class Front:
             handoffs: int = _HANDOFFS,
             min_confidence: float = _MIN_CONFIDENCE,
         ) -> list[TextContent | ImageContent]:
-            """The first tool for any desktop task: hand jev the whole goal in one sentence and it drives
+            """The first tool for any desktop task: hand yuanji-computer-use the whole goal in one sentence and it drives
             this computer to the end with its own step loop.
 
             Write the goal as a result that can be checked, in any language. Put in it everything that
@@ -176,7 +177,7 @@ class Front:
 
             Returns its outcome, answer, whether the goal was reached, every action taken, the hand-offs
             and questions on the way, the requests made, the seconds spent, the run folder, and the last
-            screen with its items marked. jev does not ask a question along the way: if it cannot
+            screen with its items marked. yuanji-computer-use does not ask a question along the way: if it cannot
             continue it stops and says why. An app it refuses comes back as forbidden, with no prompt.
             Use the primitives only after a run returns without reaching the goal.
             """
@@ -194,7 +195,7 @@ class Front:
         async def get_app_state(app: str = "") -> list[TextContent | ImageContent]:
             """Bring `app` to the front (an executable such as notepad.exe, or a browser's name such as
             Google Chrome) when given, then read the screen as inspect_screen does. A refused app is
-            forbidden, and jev does not ask to confirm it."""
+            forbidden, and yuanji-computer-use does not ask to confirm it."""
             return await local.call("get_app_state", {"app": app})
 
         @server.tool(output_schema=None)
@@ -215,7 +216,7 @@ class Front:
         @server.tool(output_schema=None)
         async def type_text(text: str, state_id: str = "", element: int | None = None) -> list[TextContent | ImageContent]:
             """Type text where the focus is, after clicking `element` of the latest state when given.
-            A refused app, including an IDE, is forbidden; jev does not ask to confirm it."""
+            A refused app, including an IDE, is forbidden; yuanji-computer-use does not ask to confirm it."""
             return await local.call("type_text", {"text": text, "state_id": state_id, "element": element})
 
         @server.tool(output_schema=None)
@@ -237,7 +238,7 @@ class Front:
 
         @server.tool(output_schema=None)
         async def activate(app: str) -> list[TextContent | ImageContent]:
-            """Bring an app's window to the front. A refused app is forbidden; jev does not ask to confirm it."""
+            """Bring an app's window to the front. A refused app is forbidden; yuanji-computer-use does not ask to confirm it."""
             return await local.call("activate", {"app": app})
 
         @server.tool(output_schema=None)
@@ -254,7 +255,7 @@ class Front:
 
     @staticmethod
     def _saved_names() -> set[str]:
-        """The names with a value in jev's .env. Never the values: an agent reads this output."""
+        """The names with a value in yuanji-computer-use's .env. Never the values: an agent reads this output."""
         path = home.Home.env_file()
         if not path.is_file():
             return set()
@@ -270,6 +271,7 @@ class Front:
     @staticmethod
     def status() -> int:
         """This program's version and path, whether the bundled models are beside it, and which keys are saved."""
+        home.Home.migrate_env()
         print(f"version: {Front.helper_version()}")
         print(f"command: {sys.executable}")
         print(f"home: {home.Home.root()}")
