@@ -8,8 +8,8 @@ jev 会操作这台电脑的屏幕。密钥只在用户自己的终端里输入�
 你要在这台 Windows x64 电脑上安装 jev。jev 通过 MCP 让你操作这台电脑的屏幕、鼠标和键盘。
 
 资源：
-- 安装技能：https://raw.githubusercontent.com/xuwenbao/yuanji-computer-use/main/skills/jev-install/SKILL.md
-- 也可以用：npx skills add xuwenbao/yuanji-computer-use --skill jev-install
+- 安装技能：https://raw.githubusercontent.com/xuwenbao/yuanji-computer-use/main/skills/yuanji-computer-use-install/SKILL.md
+- 也可以用：npx skills add xuwenbao/yuanji-computer-use --skill yuanji-computer-use-install
 - 读不到上面的地址、也跑不了 npx 时，按下面的步骤做，不要停下来等技能文件。
 
 步骤：

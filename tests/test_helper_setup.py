@@ -19,8 +19,8 @@ def test_a_pipe_must_name_the_host(tmp_path):
 
 def _wizard(tmp_path, monkeypatch, answers, secrets=(), **kwargs):
     """Run the terminal wizard with a skill beside the program, and no claude on PATH."""
-    monkeypatch.setenv("JEV_HOME", str(tmp_path / "jev"))
-    source = tmp_path / "app" / "skills" / "jev"
+    monkeypatch.setenv("JEV_HOME", str(tmp_path / "yuanji-computer-use"))
+    source = tmp_path / "app" / "skills" / "yuanji-computer-use"
     source.mkdir(parents=True, exist_ok=True)
     (source / "SKILL.md").write_text("skill", encoding="utf-8")
     replies = iter(answers)
@@ -46,7 +46,7 @@ def test_a_terminal_writes_only_after_yes(tmp_path, capsys, monkeypatch):
     assert _wizard(tmp_path, monkeypatch, ["Cursor", "", "", "y", ""]) == 0
     saved = json.loads((tmp_path / "home" / ".cursor" / "mcp.json").read_text(encoding="utf-8"))
     assert saved["mcpServers"]["jev"]["args"] == ["mcp"]
-    assert (tmp_path / "home" / ".cursor" / "skills" / "jev" / "SKILL.md").is_file()
+    assert (tmp_path / "home" / ".cursor" / "skills" / "yuanji-computer-use" / "SKILL.md").is_file()
     out = capsys.readouterr().out
     assert "已新建" in out
     assert "clicker setup --key" in out
@@ -72,7 +72,7 @@ def test_claude_desktop_skips_the_scope_and_the_skill(tmp_path, capsys, monkeypa
 
 
 def test_the_wizard_saves_a_model_key_and_skips_a_blank_one(tmp_path, monkeypatch):
-    env = tmp_path / "jev" / ".env"
+    env = tmp_path / "yuanji-computer-use" / ".env"
     env.parent.mkdir()
     env.write_text("OTHER=1\nOPENAI_API_KEY=old\n", encoding="utf-8")
     assert _wizard(tmp_path, monkeypatch, ["WorkBuddy", "", "n", "n", ""], ["", "ts-new"]) == 0
@@ -85,7 +85,7 @@ def test_the_wizard_saves_a_model_key_and_skips_a_blank_one(tmp_path, monkeypatc
 def test_a_compatible_service_writes_its_address_models_and_key(tmp_path, capsys, monkeypatch):
     answers = ["WorkBuddy", "", "n", "n", "2", "https://api.deepseek.com", "deepseek-chat", ""]
     assert _wizard(tmp_path, monkeypatch, answers, ["sk-writer", "ts-key"]) == 0
-    text = (tmp_path / "jev" / ".env").read_text(encoding="utf-8")
+    text = (tmp_path / "yuanji-computer-use" / ".env").read_text(encoding="utf-8")
     for line in (
         "CLICKER_WRITER_API=openai",
         "CLICKER_WRITER_BASE_URL=https://api.deepseek.com",
@@ -101,7 +101,7 @@ def test_a_compatible_service_writes_its_address_models_and_key(tmp_path, capsys
 
 
 def test_a_compatible_service_keeps_what_was_saved_on_enter(tmp_path, monkeypatch):
-    env = tmp_path / "jev" / ".env"
+    env = tmp_path / "yuanji-computer-use" / ".env"
     env.parent.mkdir()
     env.write_text(
         "CLICKER_WRITER_BASE_URL=https://old.example\nCLICKER_WRITER_MODEL=m1\n"
@@ -117,7 +117,7 @@ def test_a_compatible_service_keeps_what_was_saved_on_enter(tmp_path, monkeypatc
 
 
 def test_official_openai_drops_a_compatible_service(tmp_path, monkeypatch):
-    env = tmp_path / "jev" / ".env"
+    env = tmp_path / "yuanji-computer-use" / ".env"
     env.parent.mkdir()
     env.write_text("OTHER=1\nCLICKER_WRITER_BASE_URL=https://old.example\nCLICKER_WRITER_MODEL=m1\n", encoding="utf-8")
     assert _wizard(tmp_path, monkeypatch, ["WorkBuddy", "", "n", "n", "1"], ["sk-openai"]) == 0
@@ -130,7 +130,7 @@ def test_official_openai_drops_a_compatible_service(tmp_path, monkeypatch):
 def test_skipping_the_writer_leaves_a_todo(tmp_path, capsys, monkeypatch):
     assert _wizard(tmp_path, monkeypatch, ["WorkBuddy", "", "n", "n", "3"]) == 0
     assert "还没有配置写作模型" in capsys.readouterr().out
-    assert not (tmp_path / "jev" / ".env").exists()
+    assert not (tmp_path / "yuanji-computer-use" / ".env").exists()
 
 
 def test_a_checkout_points_at_its_clicker_script(tmp_path, monkeypatch):
@@ -159,14 +159,14 @@ def test_workbuddy_merges_its_config_and_copies_the_skill(tmp_path):
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"mcpServers": {"other": {"command": "x"}}}), encoding="utf-8")
     exe = tmp_path / "app" / "clicker.exe"
-    source = exe.parent / "skills" / "jev"
+    source = exe.parent / "skills" / "yuanji-computer-use"
     source.mkdir(parents=True)
     (source / "SKILL.md").write_text("skill", encoding="utf-8")
     assert _main(tmp_path, ["--host", "workbuddy", "--skill", "--write"], exe=exe) == 0
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["mcpServers"]["other"] == {"command": "x"}
     assert saved["mcpServers"]["jev"] == {"command": str(exe), "args": ["mcp"]}
-    assert (tmp_path / "home" / ".workbuddy" / "skills" / "jev" / "SKILL.md").read_text(encoding="utf-8") == "skill"
+    assert (tmp_path / "home" / ".workbuddy" / "skills" / "yuanji-computer-use" / "SKILL.md").read_text(encoding="utf-8") == "skill"
 
 
 def test_workbuddy_write_says_the_server_needs_trust(tmp_path, capsys):
@@ -256,14 +256,14 @@ def test_claude_code_prints_the_command_and_a_stand_in_runs_it(tmp_path):
 
 
 def test_key_is_refused_when_stdin_is_not_a_terminal(tmp_path, monkeypatch):
-    monkeypatch.setenv("JEV_HOME", str(tmp_path / "jev"))
+    monkeypatch.setenv("JEV_HOME", str(tmp_path / "yuanji-computer-use"))
     assert setup.main(["--key"], is_tty=lambda: False, prompt=lambda _label: "secret") == 2
-    assert not (tmp_path / "jev" / ".env").exists()
+    assert not (tmp_path / "yuanji-computer-use" / ".env").exists()
 
 
 def test_key_keeps_the_other_variables(tmp_path, monkeypatch):
-    monkeypatch.setenv("JEV_HOME", str(tmp_path / "jev"))
-    env = tmp_path / "jev" / ".env"
+    monkeypatch.setenv("JEV_HOME", str(tmp_path / "yuanji-computer-use"))
+    env = tmp_path / "yuanji-computer-use" / ".env"
     env.parent.mkdir()
     env.write_text("OTHER=1\nTYPESAFE_API_KEY=old\n", encoding="utf-8")
     assert setup.main(["--key"], is_tty=lambda: True, prompt=lambda _label: "new-key") == 0
@@ -275,12 +275,12 @@ def test_key_keeps_the_other_variables(tmp_path, monkeypatch):
 
 def test_skill_copies_the_whole_directory(tmp_path):
     exe = tmp_path / "app" / "clicker.exe"
-    source = exe.parent / "skills" / "jev"
+    source = exe.parent / "skills" / "yuanji-computer-use"
     (source / "references").mkdir(parents=True)
     (source / "SKILL.md").write_text("skill", encoding="utf-8")
     (source / "references" / "tools.md").write_text("tools", encoding="utf-8")
     assert _main(tmp_path, ["--host", "cursor", "--skill", "--write"], exe=exe) == 0
-    dest = tmp_path / "home" / ".cursor" / "skills" / "jev"
+    dest = tmp_path / "home" / ".cursor" / "skills" / "yuanji-computer-use"
     assert (dest / "SKILL.md").read_text(encoding="utf-8") == "skill"
     assert (dest / "references" / "tools.md").read_text(encoding="utf-8") == "tools"
     (dest / "SKILL.md").write_text("edited", encoding="utf-8")

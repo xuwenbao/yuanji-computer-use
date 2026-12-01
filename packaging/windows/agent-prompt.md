@@ -4,14 +4,14 @@
 本机：
 - 程序：%LOCALAPPDATA%\Programs\clicker\clicker.exe
 - MCP 配置：%LOCALAPPDATA%\Programs\clicker\mcp-config.json
-- 使用技能：%LOCALAPPDATA%\Programs\clicker\skills\jev\SKILL.md
+- 使用技能：%LOCALAPPDATA%\Programs\clicker\skills\yuanji-computer-use\SKILL.md
 - 密钥和设置：%LOCALAPPDATA%\jev\.env
 - 每次运行的记录：%LOCALAPPDATA%\jev\runs\<时间>\（run.log、final.png）
 - 日志：%LOCALAPPDATA%\jev\state\jev.log
 本机文档（都在安装目录里，直接读文件，不要去网上找）：
-- 工具参数和错误种类：%LOCALAPPDATA%\Programs\clicker\skills\jev\references\tools.md
-- 各宿主的配置路径：%LOCALAPPDATA%\Programs\clicker\skills\jev-install\references\hosts.md
-- 装完还不对时：%LOCALAPPDATA%\Programs\clicker\skills\jev-install\references\troubleshooting.md
+- 工具参数和错误种类：%LOCALAPPDATA%\Programs\clicker\skills\yuanji-computer-use\references\tools.md
+- 各宿主的配置路径：%LOCALAPPDATA%\Programs\clicker\skills\yuanji-computer-use-install\references\hosts.md
+- 装完还不对时：%LOCALAPPDATA%\Programs\clicker\skills\yuanji-computer-use-install\references\troubleshooting.md
 
 ## 先接好（只做一次）
 1. 运行 "%LOCALAPPDATA%\Programs\clicker\clicker.exe" status，要看到版本号，并且显示 models: yes。它还会显示 TYPESAFE_API_KEY: yes/no 和 writer: compatible/openai/no，只有名字，没有密钥的值。
@@ -27,18 +27,18 @@
 5. 再做一次只读验证：调用 run_goal，goal 写「不要点击、输入、滚动或按键。看一眼，只回答最前面窗口的标题，然后停止」，steps=1。返回 outcome: done 才算接好。返回 not_configured 说明还缺密钥；返回 capture timed out 时，先问我屏幕是不是锁着。
 
 ## jev 怎么工作
-- run_goal：把一句目标交给 jev 自己的循环。返回 outcome、answer、goal_achieved、每一个动作、run_folder，以及最后一张截图。
+- run_goal：每个桌面任务先用它。把一句目标交给 jev 自己的循环。返回 outcome、answer、goal_achieved、每一个动作、run_folder，以及最后一张截图。运行中每做一个动作报一次进度，一次通常要一到三分钟。
 - inspect_screen / get_app_state：只读屏，返回元素编号和 state_id。编号只对这一次读屏有效。
-- click、type_text、set_value、scroll、press_key、activate：按 state_id 和元素编号做一步。
+- click、type_text、set_value、scroll、press_key、activate：run_goal 没有达成目标以后，按 state_id 和元素编号补做一步。
 - frontmost_app：返回前台应用和它的进程号。
 - 失败是一条以 kind 开头的错误：forbidden、busy、stale_state、invalid_arguments、missed、aborted、not_found、unsupported、not_configured、not_supported。
 
 ## 每个目标怎么做
 1. 先用一句话告诉我你要做什么、会动哪个应用。发送、删除、付款、提交这类撤不回的动作，先问我。
-2. 多步目标优先用 run_goal。目标写成可以检查的结果，例如「打开记事本，按 Ctrl+N 新建空白标签页，写一行 hello，然后停止」。
+2. 每个目标都先调用 run_goal，不要一开始就自己逐步点。目标写成可以检查的结果，例如「打开记事本，按 Ctrl+N 新建空白标签页，写一行 hello，然后停止」。屏幕上看不到的东西都写进目标：回复要带的事实、要原样输入的字，用引号括起来。
 3. 记事本这类应用会恢复上次打开的文档。目标要写明「按 Ctrl+N 新建一个空白标签页，再在里面……」，不要往已有文档里写。
-4. 读返回值：outcome、answer、goal_achieved。没有达成时，看 run_folder 里的 run.log 和 final.png，找出卡在哪一步。
-5. 改写目标，或者改成逐步控制：inspect_screen，按编号点击或输入，再 inspect_screen 确认。每次输入之后，旧的 state_id 就失效了。
+4. 等 run_goal 返回，不要中途取消。读返回值：outcome、answer、goal_achieved。没有达成时，看 run_folder 里的 run.log 和 final.png，找出卡在哪一步。
+5. 没有达成时，先按它的报告改写目标再调用一次 run_goal；只差最后一两步时，再改成逐步控制：inspect_screen，按编号点击或输入，再 inspect_screen 确认。每次输入之后，旧的 state_id 就失效了。
 6. 出错时：stale_state 就重新读屏；busy 就等一会再试一次，不要连着发；not_configured 就请我补密钥；forbidden 就停下来告诉我，不要设法绕过。
 7. 向我汇报：做了什么、结果如何、run_folder 在哪里、还有什么要我自己做。
 

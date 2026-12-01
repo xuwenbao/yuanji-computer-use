@@ -188,6 +188,39 @@ def test_a_print_during_a_call_goes_to_the_log_and_not_the_reply(jev_home, fake_
     assert "from the call" not in capsys.readouterr().out
 
 
+def test_run_goal_sends_each_action_as_progress_and_hides_the_context(jev_home, fake_desk, monkeypatch):
+    from yuanji_computer_use.windows_session import report_action
+
+    service = Service(desk_lock=OpenLock())
+
+    def fake_run_goal(caller, goal, steps=1, handoffs=0, min_confidence=0.3):
+        report_action("host: focused Feishu.exe")
+        report_action("driver: pressed return")
+        return {"data": {"outcome": "driver done", "goal": goal}, "image": None}
+
+    monkeypatch.setattr(service, "_run_goal", fake_run_goal)
+    heard = []
+
+    async def on_progress(progress, total, message):
+        heard.append((progress, message))
+
+    async def go():
+        async with Client(front.build_server(local_with(service))) as client:
+            tools = {tool.name: tool for tool in await client.list_tools()}
+            result = await client.call_tool("run_goal", {"goal": "reply"}, progress_handler=on_progress)
+            return tools["run_goal"], result
+
+    tool, result = run(go())
+    assert "ctx" not in tool.input_schema.get("properties", {})
+    assert not result.is_error, result.content
+    assert heard == [(1, "host: focused Feishu.exe"), (2, "driver: pressed return")]
+
+
+def test_the_instructions_send_a_desktop_task_to_run_goal_first():
+    assert "Start every desktop task with run_goal" in front.INSTRUCTIONS
+    assert "after run_goal has returned without reaching the goal" in front.INSTRUCTIONS
+
+
 def test_the_service_is_created_on_the_first_call(jev_home, fake_desk, monkeypatch):
     made = []
 

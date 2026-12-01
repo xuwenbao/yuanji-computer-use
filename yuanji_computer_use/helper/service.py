@@ -13,12 +13,14 @@ since the screen it read may have changed.
 from __future__ import annotations
 
 import base64
+import contextlib
 import inspect
 import json
 import os
 import secrets
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,6 +32,7 @@ from ..perception import capture, perceive
 from ..platform_adapter import current, desktop, using
 from ..report import annotate
 from ..runner import RunConfig, run
+from ..windows_session import reporting_actions
 from ..writer import make_writer
 from . import home
 from .approvals import Denied, Gate
@@ -123,7 +126,8 @@ class Service:
             self._desk = DeskLock()
         return self._desk
 
-    def call(self, tool: str, args: dict, caller: Caller, call_id: object) -> dict:
+    def call(self, tool: str, args: dict, caller: Caller, call_id: object, progress: Callable[[str], None] | None = None) -> dict:
+        """Run one tool. `progress`, when given, hears each action line a run takes, as it is taken."""
         if tool not in self.TOOLS:
             raise ToolFailure("invalid_arguments", f"no tool {tool!r}; jev has {', '.join(self.TOOLS)}")
         fn = getattr(self, f"_{tool}")
@@ -140,7 +144,8 @@ class Service:
             if not self._desktop().try_acquire():
                 raise ToolFailure("busy", "another jev is driving this computer; try again when it finishes")
             desk = True
-            with using(GuardedDesktop(current(), caller.gate, cancel)):
+            heard = reporting_actions(progress) if progress is not None else contextlib.nullcontext()
+            with using(GuardedDesktop(current(), caller.gate, cancel)), heard:
                 return fn(caller, **args)
         except Denied as e:
             raise ToolFailure("forbidden", str(e)) from None

@@ -1,5 +1,5 @@
 ---
-name: jev-install
+name: yuanji-computer-use-install
 description: >
   安装、升级或检查 Windows 上的 jev。用户要安装、升级或确认 jev 是否装好时使用。
   开发 jev 本身，或只是要调用已经接好的 jev 工具时不要使用。

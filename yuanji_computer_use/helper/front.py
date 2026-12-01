@@ -11,6 +11,8 @@ Its stdout carries the MCP protocol and nothing else. The first call sends later
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import contextvars
 import itertools
 import json
 import sys
@@ -19,7 +21,7 @@ from pathlib import Path
 from typing import Literal
 
 import psutil
-from fastmcp import FastMCP
+from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
 from mcp.types import ImageContent, TextContent
 
@@ -36,15 +38,20 @@ jev drives this Windows computer's real screen, mouse, and keyboard. It is a too
 you call and returns the result. It never asks you or the user a question, and it never asks to
 confirm an app.
 
-Prefer run_goal: hand jev a goal in plain English and it runs its own cheap step loop to the end,
-then returns its answer, every action it took, and its run folder. Use inspect_screen to look
-without acting.
+Start every desktop task with run_goal. Hand it the whole goal in one sentence: jev opens the app,
+runs its own cheap step loop to the end, and returns its answer, whether the goal was reached,
+every action it took, its run folder, and the last screen. A run usually takes one to three
+minutes and reports each action as progress while it runs, so wait for it and do not cancel it.
+Put everything jev cannot see on the screen into the goal, such as the facts a reply must carry
+and the exact words to type, in quotes. Use inspect_screen to look without acting.
 
 The primitives (get_app_state, click, type_text, set_value, press_key, scroll, activate,
-frontmost_app) are for driving step by step yourself. Element numbers come from the latest
-get_app_state or inspect_screen and hold only for its state_id; any input makes it stale, so look
-again before the next element action. Coordinates are screen points. You are responsible for every
-primitive action you send.
+frontmost_app) are for after run_goal has returned without reaching the goal: read its outcome,
+answer, and last screen, then finish the remaining steps yourself, or call run_goal again with a
+goal rewritten from what it reported. Element numbers come from the latest get_app_state or
+inspect_screen and hold only for its state_id; any input makes it stale, so look again before the
+next element action. Coordinates are screen points. You are responsible for every primitive action
+you send.
 
 Terminals, shells, Settings, UAC, the lock screen, jev itself, and the agent calling these tools
 are never driven, and that comes back as forbidden. IDEs may only be clicked. Every other app is
@@ -104,14 +111,15 @@ class Local:
                 self._caller = Caller(Gate(host_apps(ancestors())))
         return self._service, self._caller
 
-    async def call(self, tool: str, args: dict) -> list[TextContent | ImageContent]:
+    async def call(self, tool: str, args: dict, ctx: Context | None = None) -> list[TextContent | ImageContent]:
         from .service import ToolFailure
 
         loop = asyncio.get_running_loop()
         service, caller = await loop.run_in_executor(None, self._ensure)
         call_id = next(self._ids)
+        progress = progress_to(ctx, loop) if ctx is not None else None
         try:
-            result = await loop.run_in_executor(None, lambda: service.call(tool, args, caller, call_id))
+            result = await loop.run_in_executor(None, lambda: service.call(tool, args, caller, call_id, progress))
         except asyncio.CancelledError:
             service.cancel(call_id)
             raise
@@ -120,26 +128,56 @@ class Local:
         return to_content(result)
 
 
+PROGRESS_WAIT = 5.0  # seconds a run waits for one notification to go out, so lines arrive in order
+
+
+def progress_to(ctx: Context, loop: asyncio.AbstractEventLoop):
+    """Each action line of a run, sent to the client as a numbered progress notification. A client
+    that asked for no progress gets nothing.
+
+    Call it inside the request. The run calls the result from its own thread, which does not carry
+    the request's context, and without it the server finds no progress token; so the notification
+    goes to the server's loop inside the context taken here. A notification that fails to go out
+    never stops the run."""
+    count = itertools.count(1)
+    request = contextvars.copy_context()
+
+    def report(line: str) -> None:
+        sent = request.run(asyncio.run_coroutine_threadsafe, ctx.report_progress(next(count), message=line), loop)
+        with contextlib.suppress(Exception):
+            sent.result(timeout=PROGRESS_WAIT)
+
+    return report
+
+
 def build_server(local: Local | None = None) -> FastMCP:
     local = local or Local()
     server = FastMCP("jev", instructions=INSTRUCTIONS)
 
     @server.tool(output_schema=None)
     async def run_goal(
+        ctx: Context,
         goal: str,
         steps: int = _STEPS,
         handoffs: int = _HANDOFFS,
         min_confidence: float = _MIN_CONFIDENCE,
     ) -> list[TextContent | ImageContent]:
-        """Hand jev a goal in plain English; it drives this computer to the end with its own step loop.
+        """The first tool for any desktop task: hand jev the whole goal in one sentence and it drives
+        this computer to the end with its own step loop.
+
+        Write the goal as a result that can be checked, in any language. Put in it everything that
+        is not on the screen: the facts a reply must carry and the exact words to type, in quotes.
+        A run usually takes one to three minutes. Each action is sent as a progress notification
+        while it runs; wait for the result instead of cancelling.
 
         Returns its outcome, answer, whether the goal was reached, every action taken, the hand-offs
         and questions on the way, the requests made, the seconds spent, the run folder, and the last
         screen with its items marked. jev does not ask a question along the way: if it cannot
         continue it stops and says why. An app it refuses comes back as forbidden, with no prompt.
+        Use the primitives only after a run returns without reaching the goal.
         """
         return await local.call(
-            "run_goal", {"goal": goal, "steps": steps, "handoffs": handoffs, "min_confidence": min_confidence}
+            "run_goal", {"goal": goal, "steps": steps, "handoffs": handoffs, "min_confidence": min_confidence}, ctx
         )
 
     @server.tool(output_schema=None)

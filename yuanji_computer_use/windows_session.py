@@ -541,6 +541,24 @@ def _bind_action_report(report: Callable[[str], None] | None) -> None:
     _action_report = report
 
 
+@contextlib.contextmanager
+def reporting_actions(report: Callable[[str], None]):
+    """Also send every action line to `report` while the block runs. The earlier listener, the
+    picture window's when there is one, still hears each line and is put back afterwards."""
+    earlier = _action_report
+
+    def both(line: str) -> None:
+        if earlier is not None:
+            earlier(line)
+        report(line)
+
+    _bind_action_report(both)
+    try:
+        yield
+    finally:
+        _bind_action_report(earlier)
+
+
 def _show_execution_mask(frame) -> None:
     """Cover the picture while jev works. The window can still sit behind other windows."""
     global _mask_on
