@@ -62,10 +62,10 @@ class Guide:
 
     @staticmethod
     def skill_source(exe: Path) -> Path:
-        beside = exe.parent / "skills" / "jev"
+        beside = exe.parent / "skills" / "yuanji-computer-use"
         if beside.is_dir() or getattr(sys, "frozen", False):
             return beside
-        checkout = Path(__file__).resolve().parents[2] / "skills" / "jev"
+        checkout = Path(__file__).resolve().parents[2] / "skills" / "yuanji-computer-use"
         return checkout if checkout.is_dir() else beside
 
     @staticmethod
@@ -113,7 +113,7 @@ class Guide:
             base = home / ".codex"
         else:
             return None
-        return base / "skills" / "jev"
+        return base / "skills" / "yuanji-computer-use"
 
     @staticmethod
     def _print_change(lines: list[str]) -> None:

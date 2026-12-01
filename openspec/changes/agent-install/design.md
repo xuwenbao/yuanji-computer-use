@@ -24,7 +24,7 @@
 3. Claude Code 不手改它的 JSON。命令是 `claude mcp add --scope <scope> jev -- "<exe>" mcp`。`--write` 且 `claude` 在 PATH 上才运行，否则只打印。
 4. 确认了的路径才写入：Cursor 的 `mcp.json` 与 `.cursor/skills`，Claude Desktop 用户级的 `claude_desktop_config.json`，Claude Code 的技能目录，Codex 用户级的 `config.toml` 与 `.codex/skills`。项目级的 Claude Desktop 和项目级的 Codex 配置只打印。
 5. `--key` 在标准输入不是终端时拒绝。它不能和 `--host`、`--write`、`--skill`、`--replace` 一起用。
-6. 技能源是 `clicker.exe` 旁边的 `skills\jev`。目标已存在且内容不同时要 `--replace`。
+6. 技能源是 `clicker.exe` 旁边的 `skills\yuanji-computer-use`。目标已存在且内容不同时要 `--replace`。
 7. 不带 `--host` 且标准输入是终端时才问答。智能体的管道不是终端，必须带 `--host`。
 
 ## Risks / Trade-offs

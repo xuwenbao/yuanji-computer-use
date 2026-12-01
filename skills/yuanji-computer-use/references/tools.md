@@ -2,9 +2,18 @@
 
 十个工具都作用在真机上。失败是一条以 `kind` 开头的工具错误。
 
+## 先用 `run_goal`
+
 | 工具 | 参数 | 作用 |
 |---|---|---|
 | `run_goal` | `goal`；可选 `steps`、`handoffs`、`min_confidence` | 把一句目标交给 jev 自己的循环，直到结束 |
+
+返回 `outcome`、`answer`、`goal_achieved`、`steps_taken`、`history`（每一个动作）、`handoffs`、`questions`、`calls`、`seconds`、`run_folder`，以及最后一屏的标注图。运行中每做一个动作发一次进度通知，内容是这个动作，例如 `clicked '研发交流外部'`。一次通常要一到三分钟。
+
+## `run_goal` 没有达成目标以后
+
+| 工具 | 参数 | 作用 |
+|---|---|---|
 | `inspect_screen` | 可选 `goal` | 只读屏：元素编号、角色、屏幕坐标、`state_id`、带标记的截图 |
 | `get_app_state` | 可选 `app`（如 `notepad.exe`，或 `Google Chrome`） | 把应用带到前台，再按 `inspect_screen` 读屏 |
 | `click` | 可选 `state_id`、`element`，或 `x`、`y`；`button` 为 `left` 或 `right`；`count`（2 为双击） | 点一个元素，或点一个屏幕坐标 |

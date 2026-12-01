@@ -92,6 +92,44 @@ def test_a_text_target_takes_the_hit_that_reads_it_best():
     assert scored.cer == 0.0 and scored.item_text == "Settings"
 
 
+def test_an_icon_name_is_correct_wrong_or_unnamed():
+    target = pe.Target((0.0, 0.0, 40.0, 40.0), "icon", names=("关闭", "close"))
+    assert pe.Evaluator.score(target, [item("Close", 0, 0, 40, 40)]).name == "correct"
+    wrong = pe.Evaluator.score(target, [item("dolby", 0, 0, 40, 40)])
+    assert wrong.name == "wrong" and wrong.score == 0.9
+    assert pe.Evaluator.score(target, []).name == "unnamed"
+    assert pe.Evaluator.score(target, [item("icon", 0, 0, 40, 40)]).name == "unnamed"
+    assert pe.Evaluator.score(pe.Target((0.0, 0.0, 40.0, 40.0), "icon"), [item("dolby", 0, 0, 40, 40)]).name is None
+
+
+def test_names_must_be_non_empty_strings_on_an_icon():
+    pe.Evaluator.parse_labels({"targets": [{"box": [0, 0, 10, 10], "kind": "icon", "names": ["关闭", "close"]}]}, "f")
+    with pytest.raises(pe.LabelError, match="names must be"):
+        pe.Evaluator.parse_labels({"targets": [{"box": [0, 0, 10, 10], "kind": "icon", "names": [""]}]}, "f")
+    with pytest.raises(pe.LabelError, match="only an icon"):
+        pe.Evaluator.parse_labels(
+            {"targets": [{"box": [0, 0, 10, 10], "kind": "text", "text": "保存", "names": ["保存"]}]}, "f"
+        )
+
+
+def test_summary_counts_how_icon_names_came_out():
+    images = [
+        {
+            "seconds": {"caption": 1.5},
+            "targets": [
+                {"kind": "icon", "hit": True, "cer": None, "name": "correct", "score": 0.7},
+                {"kind": "icon", "hit": True, "cer": None, "name": "wrong", "score": 0.14},
+                {"kind": "icon", "hit": False, "cer": None, "name": "unnamed", "score": None},
+                {"kind": "text", "hit": True, "cer": 0.0, "name": None},
+            ],
+        }
+    ]
+    names = pe.Evaluator.summarize(images)["names"]
+    assert names["targets"] == 3 and names["correct"] == 1 and names["wrong"] == 1 and names["unnamed"] == 1
+    assert names["correct_rate"] == 0.3333
+    assert names["by_score"] == [{"score": 0.7, "name": "correct"}, {"score": 0.14, "name": "wrong"}, {"score": None, "name": "unnamed"}]
+
+
 def test_a_miss_has_no_error():
     scored = pe.Evaluator.score(pe.Target((0.0, 0.0, 10.0, 10.0), "text", "OK"), [])
     assert (scored.hit, scored.cer) == (False, None)
@@ -144,9 +182,9 @@ def test_the_current_pipeline_reads_text_and_icons_off_the_file_alone(fake_model
     ImageDraw.Draw(image).ellipse((120, 20, 150, 50), outline="black", width=3)
     fake_models.lines = [("Open", 0.9, (10.0, 10.0, 50.0, 30.0))]
     fake_models.icons = [((118.0, 18.0, 152.0, 52.0), 0.7)]
-    fake_models.captions = lambda icon: "circle"
+    fake_models.captions = lambda icon: "gear"
     items, seconds = pe.Evaluator.current_pipeline(image)
-    assert sorted((it.text, it.source) for it in items) == [("Open", "ocr"), ("circle", "icon")]
+    assert sorted((it.text, it.source) for it in items) == [("Open", "ocr"), ("gear", "icon")]
     assert "ocr_region_pct" not in seconds and {"total", "ocr", "detect", "caption"} <= set(seconds)
 
 

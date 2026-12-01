@@ -8,7 +8,7 @@ things a person would click on it:
       "region": [0, 0, 1440, 900],
       "targets": [
         {"box": [10, 20, 80, 40], "kind": "text", "text": "保存"},
-        {"box": [100, 100, 132, 132], "kind": "icon"}
+        {"box": [100, 100, 132, 132], "kind": "icon", "names": ["设置", "settings"]}
       ]
     }
 
@@ -18,9 +18,11 @@ the set can be checked for the kinds of screen it must hold (`COVERAGE`).
 
 A target is hit when an item's center falls inside its box. A text target's error is the character
 error rate of its text against the best-matching run of the item's text, since an item can be a
-paragraph that holds the target's line. The report is JSON, and two reports compare target by
-target. The tool reads image files only: it captures no screen and sends no input, though the
-pipeline it scores may call the platform's OCR on the file.
+paragraph that holds the target's line. An icon target may list `names` it would accept, in any
+language. A hit whose text is one of those names is correct; a hit with some other text is wrong;
+a hit that says nothing, or only the placeholder, is unnamed. The report is JSON, and two reports
+compare target by target. The tool reads image files only: it captures no screen and sends no
+input, though the pipeline it scores may call the platform's OCR on the file.
 """
 
 from __future__ import annotations
@@ -54,6 +56,7 @@ class Target:
     box: Box
     kind: str
     text: str = ""
+    names: tuple[str, ...] = ()  # names an icon target accepts; empty means the name is not scored
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,8 @@ class Scored:
     hit: bool
     cer: float | None  # text targets that were hit only
     item_text: str | None
+    name: str | None = None  # correct, wrong, or unnamed; None when the target lists no names
+    score: float | None = None  # the detector's score of the item the name was judged on
 
     def record(self) -> dict:
         return {
@@ -80,6 +85,8 @@ class Scored:
             "hit": self.hit,
             "cer": None if self.cer is None else round(self.cer, 4),
             "item_text": self.item_text,
+            "name": self.name,
+            "score": None if self.score is None else round(self.score, 4),
         }
 
 
@@ -110,7 +117,12 @@ class Evaluator:
                 raise LabelError(f"{at}: text must be a string")
             if kind == "text" and not text.strip():
                 raise LabelError(f"{at}: a text target needs its text")
-            targets.append(Target(Evaluator._box(raw.get("box"), at), kind, text))
+            names = raw.get("names", [])
+            if not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names):
+                raise LabelError(f"{at}: names must be a list of non-empty strings")
+            if names and kind != "icon":
+                raise LabelError(f"{at}: only an icon target takes names")
+            targets.append(Target(Evaluator._box(raw.get("box"), at), kind, text, tuple(names)))
         return targets, region, tags
 
     @staticmethod
@@ -167,25 +179,61 @@ class Evaluator:
         return min(previous) / len(ref)  # and end anywhere
 
     @staticmethod
+    def _blank_name(text: str) -> bool:
+        """A missing caption, or the placeholder left when captioning is off."""
+        return Evaluator.normalize(text).casefold() in {"", "icon"}
+
+    @staticmethod
+    def icon_name(target: Target, found: list[Item]) -> tuple[str | None, Item | None]:
+        """How an icon target's name came out, and the item that decided it.
+
+        No `names` on the target means the name is not scored. A hit that says one of the accepted
+        names is correct. A hit that says nothing, or only the placeholder, is unnamed. Any other text
+        is wrong. Several hits count as correct when any one of them matches.
+        """
+        if target.kind != "icon" or not target.names:
+            return None, None
+        accepted = {Evaluator.normalize(n).casefold() for n in target.names}
+        matched = [it for it in found if Evaluator.normalize(it.text).casefold() in accepted]
+        if matched:
+            return "correct", matched[0]
+        if not found or all(Evaluator._blank_name(it.text) for it in found):
+            return "unnamed", found[0] if found else None
+        return "wrong", found[0]
+
+    @staticmethod
     def score(target: Target, items: list[Item]) -> Scored:
         """A target against the items read off its capture. A text target takes the hit whose text reads it best."""
         found = Evaluator.hits(target, items)
+        name, named_item = Evaluator.icon_name(target, found)
+        named_score = None if named_item is None else named_item.ocr_confidence
         if not found:
-            return Scored(target, False, None, None)
+            return Scored(target, False, None, None, name, named_score)
         if target.kind != "text":
-            return Scored(target, True, None, found[0].text)
+            shown = named_item or found[0]
+            return Scored(target, True, None, shown.text, name, named_score if name else found[0].ocr_confidence)
         best = min(found, key=lambda it: Evaluator.cer(target.text, it.text))
-        return Scored(target, True, Evaluator.cer(target.text, best.text), best.text)
+        return Scored(target, True, Evaluator.cer(target.text, best.text), best.text, name, named_score)
 
     @staticmethod
     def summarize(images: list[dict]) -> dict:
-        """Recall per kind, the mean error over the text targets that were hit, and the mean seconds per phase."""
+        """Recall per kind, how icon names came out, the mean text error of hits, and the mean seconds per phase."""
         targets = [t for image in images for t in image["targets"]]
         out: dict = {}
         for kind in KINDS:
             of_kind = [t for t in targets if t["kind"] == kind]
             found = sum(t["hit"] for t in of_kind)
             out[kind] = {"targets": len(of_kind), "hits": found, "recall": round(found / len(of_kind), 4) if of_kind else None}
+        named = [t for t in targets if t.get("name")]
+        correct = sum(t["name"] == "correct" for t in named)
+        out["names"] = {
+            "targets": len(named),
+            "correct": correct,
+            "wrong": sum(t["name"] == "wrong" for t in named),
+            "unnamed": sum(t["name"] == "unnamed" for t in named),
+            "correct_rate": round(correct / len(named), 4) if named else None,
+            "by_score": [{"score": t.get("score"), "name": t["name"]} for t in named],
+        }
         errors = [t["cer"] for t in targets if t["cer"] is not None]
         out["cer"] = round(sum(errors) / len(errors), 4) if errors else None
         phases = sorted({name for image in images for name in image["seconds"]})
@@ -261,6 +309,8 @@ class Evaluator:
         s0, s1 = base["summary"], new["summary"]
         summary = {kind: {"recall": delta(s0[kind]["recall"], s1[kind]["recall"])} for kind in KINDS}
         summary["cer"] = delta(s0["cer"], s1["cer"])
+        if "names" in s0 and "names" in s1:
+            summary["names"] = {"correct_rate": delta(s0["names"]["correct_rate"], s1["names"]["correct_rate"])}
         summary["seconds"] = {name: delta(s0["seconds"].get(name), s1["seconds"].get(name)) for name in s1["seconds"]}
         lost, gained = [], []
         before = {image["name"]: image["targets"] for image in base["images"]}

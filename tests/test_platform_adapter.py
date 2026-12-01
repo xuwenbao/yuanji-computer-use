@@ -38,6 +38,12 @@ def test_each_adapter_provides_the_desktop_surface(adapter, name):
     assert provided == shape(getattr(Desktop, name))
 
 
+def test_only_a_desktop_with_a_strip_above_every_window_has_a_menu_bar():
+    assert macos.MacDesktop.has_menu_bar() is True
+    assert windows.WindowsDesktop.has_menu_bar() is False
+    assert WAADesktop.has_menu_bar(object()) is False
+
+
 def test_the_surface_covers_what_the_callers_use():
     assert len(SURFACE) >= 20 and {"click_at", "screenshot", "actionable_elements"} <= set(SURFACE)
     assert "recognize_text" not in SURFACE

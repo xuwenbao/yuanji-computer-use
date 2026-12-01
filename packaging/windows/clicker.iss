@@ -14,10 +14,10 @@
   #define ModelsDir "..\..\build\helper\models"
 #endif
 #ifndef SkillsDir
-  #define SkillsDir "..\..\skills\jev"
+  #define SkillsDir "..\..\skills\yuanji-computer-use"
 #endif
 #ifndef InstallSkillDir
-  #define InstallSkillDir "..\..\skills\jev-install"
+  #define InstallSkillDir "..\..\skills\yuanji-computer-use-install"
 #endif
 #ifndef PromptFile
   #define PromptFile "agent-prompt.md"
@@ -55,8 +55,8 @@ UninstallDisplayName=jev
 [Files]
 Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ModelsDir}\*"; DestDir: "{app}\models"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#SkillsDir}\*"; DestDir: "{app}\skills\jev"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#InstallSkillDir}\*"; DestDir: "{app}\skills\jev-install"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SkillsDir}\*"; DestDir: "{app}\skills\yuanji-computer-use"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#InstallSkillDir}\*"; DestDir: "{app}\skills\yuanji-computer-use-install"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PromptFile}"; DestDir: "{app}"; DestName: "agent-prompt.md"; Flags: ignoreversion
 Source: "{#GuideFile}"; DestDir: "{app}"; DestName: "如何接入智能体.txt"; Flags: ignoreversion
 

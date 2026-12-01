@@ -229,6 +229,26 @@ def test_run_goal_acts_and_returns_what_the_run_recorded(jev_home, fake_desk, tm
     assert out["data"]["run_folder"] == str(seen["cfg"].out)
 
 
+def test_run_goal_reports_each_action_line_as_it_is_taken(jev_home, fake_desk, tmp_path, monkeypatch, clean_env):
+    monkeypatch.setenv("TYPESAFE_API_KEY", "test")
+    monkeypatch.setattr(service_module.Writer, "open", classmethod(lambda cls: None))
+    from yuanji_computer_use.platforms.windows_session import WindowsSession
+
+    def fake_run(cfg, ctx_factory):
+        WindowsSession.report_action("host: focused Feishu.exe")
+        WindowsSession.report_action("clicked '研发交流外部'")
+        cfg.out.mkdir(parents=True, exist_ok=True)
+        (cfg.out / "run.json").write_text(json.dumps({"outcome": "done"}))
+        return SimpleNamespace(view=None)
+
+    monkeypatch.setattr(service_module.Runner, "run", staticmethod(fake_run))
+    heard = []
+    new_service().call("run_goal", {"goal": "reply"}, approving(), call_id=1, progress=heard.append)
+    assert heard == ["host: focused Feishu.exe", "clicked '研发交流外部'"]
+    WindowsSession.report_action("after the call")
+    assert heard == ["host: focused Feishu.exe", "clicked '研发交流外部'"]
+
+
 class BusyThenFree:
     """Refuses the desktop once, then allows it, and counts releases."""
 

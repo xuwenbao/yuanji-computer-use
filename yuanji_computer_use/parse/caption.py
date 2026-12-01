@@ -96,14 +96,17 @@ class Captioner:
         if right <= left or bottom <= top:
             return None
         return image.convert("RGB").crop((left, top, right, bottom)).resize((CROP_PX, CROP_PX), Image.Resampling.BILINEAR)
-
     @staticmethod
     def key(icon: Image.Image) -> str:
         return hashlib.sha256(icon.tobytes()).hexdigest()
 
     @staticmethod
     def caption(
-        image: Image.Image, boxes: list[Box], cache: CaptionCache | None = None, generate: Generate | None = None
+        image: Image.Image,
+        boxes: list[Box],
+        cache: CaptionCache | None = None,
+        generate: Generate | None = None,
+        model: str = "omniparser",
     ) -> list[str]:
         """One caption per box, in order: from the cache, from the model, or empty for a box with no pixels.
 
@@ -125,7 +128,8 @@ class Captioner:
                 pending.setdefault(digest, []).append(i)
         if pending:
             digests = list(pending)
-            texts = (generate or Captioner.generate_captions)([crops[pending[d][0]] for d in digests])
+            run = generate or (lambda icons: Captioner.generate_captions(icons, model))
+            texts = run([crops[pending[d][0]] for d in digests])
             for digest, text in zip(digests, texts, strict=True):
                 cache.put(digest, text)
                 for i in pending[digest]:
@@ -161,10 +165,15 @@ class Captioner:
         return state
 
     @staticmethod
+    def _checkpoint(model: str):
+        """Which pinned safetensors file to load. `josley` is the same Florence-2 layout as OmniParser."""
+        return weights.JOSLEY if model == "josley" else weights.CAPTIONER
+
+    @staticmethod
     @functools.cache
-    def load_model():
+    def load_model(model: str = "omniparser"):
         """The captioner, its processor, the device, the dtype, and the token ids generation must never
-        produce. Loaded once, on the first caption, from the hub cache alone.
+        produce. Loaded once per `model`, on the first caption, from the hub cache alone.
         """
         import torch
         from safetensors.torch import load_file
@@ -175,24 +184,20 @@ class Captioner:
         device = Runtime.torch_device(allow_mps=True)
         dtype = torch.float16 if device == "cuda" else torch.float32
         florence = weights.WeightStore.folder(weights.FLORENCE)
-        checkpoint = load_file(str(weights.WeightStore.path(weights.CAPTIONER, weights.CAPTIONER.files[0])))
+        chosen = Captioner._checkpoint(model)
+        checkpoint = load_file(str(weights.WeightStore.path(chosen, chosen.files[0])))
         trained = checkpoint["language_model.model.shared.weight"].shape[0]
 
         config = Florence2Config.from_pretrained(florence)
         config.tie_word_embeddings = config.text_config.tie_word_embeddings = False
-        # Building on the meta device skips allocating and filling the random weights that the
-        # checkpoint replaces immediately. Assigning the state dict swaps those meta tensors for
-        # the checkpoint's. A buffer the checkpoint does not carry is still materialized as zeros:
-        # the class's own init leaves the same buffers zero or unused, which the caption check covers.
         with torch.device("meta"):
-            model = Florence2ForConditionalGeneration(config)
-        model.load_state_dict(Captioner.native_state(checkpoint, config.text_config.vocab_size), strict=False, assign=True)
-        Captioner._fill_meta(model)
+            loaded = Florence2ForConditionalGeneration(config)
+        loaded.load_state_dict(Captioner.native_state(checkpoint, config.text_config.vocab_size), strict=True, assign=True)
+        Captioner._fill_meta(loaded)
         processor = AutoProcessor.from_pretrained(florence)
         processor.num_image_tokens = IMAGE_TOKENS
         padding = list(range(trained, config.text_config.vocab_size))
-        return model.to(device, dtype).eval(), processor, device, dtype, padding
-
+        return loaded.to(device, dtype).eval(), processor, device, dtype, padding
     @staticmethod
     def _fill_meta(model) -> None:
         """Replace a tensor the checkpoint did not carry, still on the meta device, with zeros.
@@ -211,18 +216,18 @@ class Captioner:
                     module.register_buffer(name, torch.zeros(buf.shape))
 
     @staticmethod
-    def generate_captions(icons: list[Image.Image]) -> list[str]:
+    def generate_captions(icons: list[Image.Image], model: str = "omniparser") -> list[str]:
         """Florence-2's caption of each 64x64 icon, in batches of `BATCH`."""
         import torch
 
-        model, processor, device, dtype, padding = Captioner.load_model()
+        loaded, processor, device, dtype, padding = Captioner.load_model(model)
         texts: list[str] = []
         for start in range(0, len(icons), BATCH):
             batch = icons[start : start + BATCH]
             inputs = processor(images=batch, text=[PROMPT] * len(batch), return_tensors="pt", do_resize=False)
             inputs = {k: v.to(device, dtype) if v.is_floating_point() else v.to(device) for k, v in inputs.items()}
             with INFERENCE, torch.inference_mode():
-                ids = model.generate(
+                ids = loaded.generate(
                     **inputs, max_new_tokens=MAX_NEW_TOKENS, num_beams=1, do_sample=False, suppress_tokens=padding
                 )
             texts.extend(text.strip() for text in processor.batch_decode(ids, skip_special_tokens=True))

@@ -1,0 +1,12 @@
+{
+  "tags": ["zh", "windows", "icon-toolbar"],
+  "targets": [
+    {"box": [310, 132, 359, 172], "kind": "icon", "names": ["后退", "back"]},
+    {"box": [361, 133, 406, 170], "kind": "icon", "names": ["前进", "forward"]},
+    {"box": [458, 134, 499, 172], "kind": "icon", "names": ["刷新", "refresh"]},
+    {"box": [1408, 89, 1435, 115], "kind": "icon", "names": ["最小化", "minimize"]},
+    {"box": [1457, 93, 1475, 112], "kind": "icon", "names": ["最大化", "maximize"]},
+    {"box": [1502, 93, 1521, 114], "kind": "icon", "names": ["关闭", "close"]},
+    {"box": [313, 184, 403, 218], "kind": "text", "text": "新建"}
+  ]
+}

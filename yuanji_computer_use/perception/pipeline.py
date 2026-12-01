@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import math
 import os
+import re
 import sys
 import threading
 import time
@@ -59,6 +60,14 @@ COMPACT_ROLES = ("button", "menu", "tab")
 # An icon box whose gray levels span less than this is flat: the detector's guess at a patch of
 # background, which the captioner still describes, as an SVG path or a word it makes up.
 ICON_MIN_CONTRAST = 32
+ICON_MAX_ASPECT = 3.0  # a box longer than this, either way, is a bar or a sliver, not an icon
+ICON_MIN_SIDE_PT = 12.0  # below this, in screen points, the crop is too small to name
+# A caption that names a shape instead of a control. Matched as a whole word, so "line" drops
+# "Line" and "Rounded rectangle" without touching "Close" or "Search function".
+SHAPE_WORDS = frozenset(
+    {"rectangle", "rectangles", "line", "lines", "circle", "circles", "square", "squares", "shape", "shapes"}
+)
+CAPTION_OVERLAP = 0.3  # two icons this overlapped, with the same caption, are one control
 
 # OCR costs about two thirds of a step, and it scales with the amount of text, so the way to make it
 # cheaper is to read less of the screen: the frontmost window's own columns instead of the display,
@@ -796,17 +805,101 @@ class Perceiver:
         items = [Item(0, t, c, *b) for t, c, b in ItemFilter.merge_blocks(texts)]
         items += [Item(0, i.text, i.text_confidence or 0.0, *i.box, source="icon+ocr") for i in icons if i.text is not None]
         gray = screen.image.convert("L")
-        bare = [i for i in icons if i.text is None and Perceiver.contrast(gray, i.box) >= ICON_MIN_CONTRAST]
+        icon_floor = Config.settings().min_icon_score
+        bare = [
+            i
+            for i in icons
+            if i.text is None
+            and i.score >= icon_floor
+            and Perceiver.contrast(gray, i.box) >= ICON_MIN_CONTRAST
+            and Perceiver.captionable(screen, i.box)
+        ]
         if bare:
             with Timing.phase(timing, "caption"):
-                captions = parse_caption.Captioner.caption(
-                    screen.image, [i.box for i in bare], cache.captions if cache is not None else None
-                )
-            items += [
-                Item(0, text, i.score, *i.box, role="icon", source="icon") for i, text in zip(bare, captions, strict=True) if text
+                captions = Perceiver.icon_names(screen, [i.box for i in bare], cache.captions if cache is not None else None)
+            named = [
+                Item(0, Perceiver.caption_name(text, i.glyph), i.score, *i.box, role="icon", source="icon")
+                for i, text in zip(bare, captions, strict=True)
             ]
+            items += [it for it in Perceiver.drop_same_caption(named) if it.text]
         items = ItemFilter.order_items(items)
         return ItemFilter.order_items([items[i] for i in ItemFilter.kept_by_budget(items, budget)])
+
+    @staticmethod
+    def caption_name(text: str, glyph: str | None) -> str:
+        """The name to keep for one caption, or empty when the model said nothing and there is no fallback.
+
+        A shape word or a caption that repeats itself is not a name: the item stays, labeled `icon`,
+        so the decision model can read the marked screenshot instead of a wrong word. A single Chinese
+        character OCR found in the box comes back when the caption is missing or was just discarded.
+        """
+        raw = " ".join(text.split())
+        if raw and (Perceiver._shape_caption(raw) or Perceiver._repeated(raw)):
+            raw = "icon"
+        if (not raw or raw.casefold() == "icon") and glyph:
+            return glyph
+        return raw
+
+    @staticmethod
+    def _shape_caption(text: str) -> bool:
+        return any(word in SHAPE_WORDS for word in re.findall(r"[a-z]+", text.casefold()))
+
+    @staticmethod
+    def _repeated(text: str) -> bool:
+        """Whether some run of at least two characters occurs three times in a row."""
+        folded = text.casefold()
+        for size in range(2, len(folded) // 3 + 1):
+            for start in range(len(folded) - size * 3 + 1):
+                if folded[start : start + size] * 3 in folded:
+                    return True
+        return False
+
+    @staticmethod
+    def drop_same_caption(items: list[Item]) -> list[Item]:
+        """Of two icons that overlap and were given the same caption, the one with the higher score."""
+        kept: list[Item] = []
+        for item in sorted(items, key=lambda it: it.ocr_confidence, reverse=True):
+            box = (item.x1, item.y1, item.x2, item.y2)
+            same = item.text.casefold()
+            if any(
+                same == other.text.casefold() and Fuser.overlap((other.x1, other.y1, other.x2, other.y2), box) > CAPTION_OVERLAP
+                for other in kept
+            ):
+                continue
+            kept.append(item)
+        return kept
+
+    @staticmethod
+    def icon_names(screen: Screen, boxes: list[Box], cache: parse_caption.CaptionCache | None) -> list[str]:
+        """A name for each box, from the captioner `settings` names.
+
+        `none` does not load a model: every icon is the placeholder `icon`, and the decision model
+        reads the marked screenshot. `qwen` names the whole screen in one call. The two Florence
+        captioners share one cache of 64x64 crops.
+        """
+        choice = Config.settings().icon_captioner
+        if choice == "none":
+            return ["icon"] * len(boxes)
+        if choice == "qwen":
+            from ..parse.name_icons import name_icons
+
+            return name_icons(screen.image, boxes, cache, layout=Config.settings().icon_layout)
+        return parse_caption.Captioner.caption(screen.image, boxes, cache, model=choice)
+
+    @staticmethod
+    def captionable(screen: Screen, box: Box) -> bool:
+        """Whether a textless icon box is worth a caption: not a bar, a sliver, or a speck.
+
+        The detector's 0.05 floor keeps a title bar and a one-pixel edge, and both caption as nonsense.
+        The side is in screen points, so a retina capture and a Windows capture use the same cutoff.
+        """
+        width, height = box[2] - box[0], box[3] - box[1]
+        if width <= 0 or height <= 0:
+            return False
+        if max(width, height) / min(width, height) > ICON_MAX_ASPECT:
+            return False
+        side = ICON_MIN_SIDE_PT * screen.scale
+        return width >= side and height >= side
 
     @staticmethod
     def contrast(gray: Image.Image, box: Box) -> int:
@@ -890,15 +983,18 @@ class Perceiver:
     def ocr_region(screen: Screen) -> Box:
         """The part of the capture worth reading, in capture pixels.
 
-        The frontmost window with a margin, joined with the menu bar strip over the same columns and
-        clamped to the display. A popup owned by that window, or the focused control's own window, is
-        joined in too, so a menu that opens beside the window stays in the picture. Text on the desktop
-        and in background windows is noise to the decision, so it is left unread. Clipping the strip to
-        the window's x-range is what makes the crop worth anything on a full-height window, whose own
-        rectangle already reaches the bottom of the display.
+        The frontmost window with a margin, clamped to the display. On a desktop with a strip above
+        every window (the menu bar, or a Linux top bar), that strip is joined over the same columns.
+        Windows has no such strip, so the crop stays on the window: reading above it would take in
+        whatever window sits behind. A popup owned by the front window, or the focused control's own
+        window, is joined in too, so a menu that opens beside the window stays in the picture. Text on
+        the desktop and in background windows is noise to the decision, so it is left unread. Clipping
+        the strip to the window's x-range is what makes the crop worth anything on a full-height window,
+        whose own rectangle already reaches the bottom of the display.
 
-        The cost is that status items to the right of the window, the clock and the menu extras, go
-        unread. They stay clickable: the accessibility tree lists them as AXMenuBarItem controls.
+        The cost, where the strip exists, is that status items to the right of the window, the clock and
+        the menu extras, go unread. They stay clickable: the accessibility tree lists them as
+        AXMenuBarItem controls.
         """
         width, height = float(screen.image.width), float(screen.image.height)
         if screen.window is None:
@@ -906,7 +1002,9 @@ class Perceiver:
         x, y, w, h = screen.window
         scale, margin = screen.scale, REGION_MARGIN_PT
         window = ((x - margin) * scale, (y - margin) * scale, (x + w + margin) * scale, (y + h + margin) * scale)
-        left, top, right, bottom = window[0], min(window[1], 0.0), window[2], max(window[3], MENU_BAR_PT * scale)
+        left, top, right, bottom = window
+        if desktop.has_menu_bar():
+            top, bottom = min(window[1], 0.0), max(window[3], MENU_BAR_PT * scale)
         for px, py, pw, ph in screen.popups:
             left = min(left, (px - margin) * scale)
             top = min(top, (py - margin) * scale)

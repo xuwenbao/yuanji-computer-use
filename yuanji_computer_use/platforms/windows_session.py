@@ -1830,3 +1830,21 @@ class WindowsSession:
         import ctypes
 
         return WindowsSession._child_session_id(ctypes.WinDLL("wtsapi32", use_last_error=True)) is not None
+
+
+@contextlib.contextmanager
+def reporting_actions(report: Callable[[str], None]):
+    """Also send every action line to `report` while the block runs. The earlier listener, the
+    picture window's when there is one, still hears each line and is put back afterwards."""
+    earlier = _action_report
+
+    def both(line: str) -> None:
+        if earlier is not None:
+            earlier(line)
+        report(line)
+
+    WindowsSession._bind_action_report(both)
+    try:
+        yield
+    finally:
+        WindowsSession._bind_action_report(earlier)

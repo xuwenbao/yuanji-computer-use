@@ -5,13 +5,13 @@
 
 ## 2. 技能与提示词
 
-- [x] 2.1 `skills/jev-install`：触发条件、安装流程、宿主路径、故障排查
-- [x] 2.2 `skills/jev`：使用方式与十个工具
+- [x] 2.1 `skills/yuanji-computer-use-install`：触发条件、安装流程、宿主路径、故障排查
+- [x] 2.2 `skills/yuanji-computer-use`：使用方式与十个工具
 - [x] 2.3 `docs/agent-install.md`，并在 README 与 `docs/helper.md` 链接
 
 ## 3. 打包
 
-- [x] 3.1 `clicker.iss` 把 `skills\jev` 装到 `{app}\skills\jev`
+- [x] 3.1 `clicker.iss` 把 `skills\yuanji-computer-use` 装到 `{app}\skills\yuanji-computer-use`
 - [x] 3.2 `build-helper.ps1` 写出 `clicker-setup-<版本>.sha256`
 
 ## 4. 测试

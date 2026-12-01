@@ -76,8 +76,8 @@ try {
     # longest file then exceeds the 260-character limit before Windows collapses the "..".
     $distArg = WinPath $folder
     $modelsArg = WinPath $models
-    $skillsArg = WinPath "$root\skills\jev"
-    $installSkillArg = WinPath "$root\skills\jev-install"
+    $skillsArg = WinPath "$root\skills\yuanji-computer-use"
+    $installSkillArg = WinPath "$root\skills\yuanji-computer-use-install"
     $promptArg = WinPath "$root\packaging\windows\agent-prompt.md"
     # Notepad on Windows reads a UTF-8 file with a BOM. Windows PowerShell's UTF8 encoding writes one.
     $guideDir = Join-Path $root "build\helper"

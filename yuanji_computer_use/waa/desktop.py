@@ -473,6 +473,10 @@ class WAADesktop:
         """The VM observation is one window. A menu in it is already part of that tree."""
         return ()
 
+    def has_menu_bar(self) -> bool:
+        """The benchmark desktop is Windows, which has no strip above every window."""
+        return False
+
     def screenshot(self) -> Image.Image:
         self._step()
         return self._open()

@@ -637,6 +637,11 @@ class WindowsDesktop:
         return x + w / 2, y + h / 2
 
     @staticmethod
+    def has_menu_bar() -> bool:
+        """Windows has no strip above every window. The taskbar is part of whichever window it belongs to."""
+        return False
+
+    @staticmethod
     def screenshot() -> Image.Image:
         """The primary monitor, the one macOS calls the main display."""
         return ImageGrab.grab().convert("RGB")

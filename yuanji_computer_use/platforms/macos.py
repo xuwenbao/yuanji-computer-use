@@ -357,6 +357,11 @@ class MacDesktop:
         return x + w / 2, y + h / 2
 
     @staticmethod
+    def has_menu_bar() -> bool:
+        """A strip along the top of the display sits above every window: the menu bar, or a Linux top bar."""
+        return True
+
+    @staticmethod
     def screenshot() -> Image.Image:
         path = Path(tempfile.mkdtemp()) / "screen.png"
         subprocess.run(["screencapture", "-x", "-D", "1", str(path)], check=True, capture_output=True)

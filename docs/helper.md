@@ -29,7 +29,7 @@ Windows only for now. Like the rest of the Windows adapter, it is untested on a 
 writes `clicker-setup-<version>.sha256` beside it. The installer includes `clicker.exe` and the perception's
 model files. An agent can install it from those local files: [paste this prompt](agent-install.md).
 Run the installer once. It installs to `%LOCALAPPDATA%\Programs\clicker\`: `clicker.exe`, `_internal\`,
-`models\`, `skills\jev\`, `agent-prompt.md`, `如何接入智能体.txt`, and `version.txt`. A manual
+`models\`, `skills\yuanji-computer-use\`, `agent-prompt.md`, `如何接入智能体.txt`, and `version.txt`. A manual
 install leaves "打开接入说明" checked on the last page; finishing opens that text file in Notepad,
 with three steps and then the prompt to paste into the agent ([the same prompt](agent-start.md)).
 A silent install does not open Notepad. The finish page does not show the MCP config. The
@@ -91,11 +91,14 @@ Every tool acts on the real machine; there is no dry run.
 
 | tool | what it does |
 |---|---|
-| `run_goal` | hand jev a goal in plain English; its own loop drives to the end and returns the answer, every action, the run folder, and the last screen |
+| `run_goal` | the first tool for a desktop task: hand jev the whole goal in one sentence; its own loop drives to the end, sends each action as a progress notification, and returns the answer, every action, the run folder, and the last screen |
 | `inspect_screen` | read the screen without acting: elements with numbers, roles, boxes in screen points, a `state_id`, and the marked screenshot |
 | `get_app_state` | bring an app forward when given, then read as `inspect_screen` |
 | `click`, `type_text`, `set_value`, `scroll` | act on an element of the latest state, or on a point |
 | `press_key`, `activate`, `frontmost_app` | one key, bring an app forward, the app in front |
+
+The server's instructions and the skill tell an agent to start every desktop task with `run_goal`
+and to use the primitives only after a run returns without reaching its goal.
 
 An element number holds only for the `state_id` it came with; any input makes that state stale,
 and an element action on a stale state fails as `stale_state` without input. One call runs at a
