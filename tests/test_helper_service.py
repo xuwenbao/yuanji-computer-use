@@ -11,7 +11,7 @@ from yuanji_computer_use.helper import service as service_module
 from yuanji_computer_use.helper.approvals import Gate
 from yuanji_computer_use.helper.service import Caller, Service, ToolFailure
 from yuanji_computer_use.models import Item, Missed, Screen
-from yuanji_computer_use.platform_adapter import desktop, using
+from yuanji_computer_use.platforms.adapter import desktop, using
 
 
 @pytest.fixture
@@ -38,8 +38,8 @@ def screen_reader(monkeypatch):
         screen.ax_refs[1] = "save-ref"
         return list(ITEMS)
 
-    monkeypatch.setattr(service_module, "capture", capture)
-    monkeypatch.setattr(service_module, "perceive", perceive)
+    monkeypatch.setattr(service_module.Capture, "capture", staticmethod(capture))
+    monkeypatch.setattr(service_module.Perceiver, "perceive", staticmethod(perceive))
     return looks
 
 
@@ -210,7 +210,7 @@ def test_run_goal_needs_a_typesafe_key(jev_home, fake_desk, tmp_path, monkeypatc
 
 def test_run_goal_acts_and_returns_what_the_run_recorded(jev_home, fake_desk, tmp_path, monkeypatch, clean_env):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test")
-    monkeypatch.setattr(service_module, "make_writer", lambda: None)
+    monkeypatch.setattr(service_module.Writer, "open", classmethod(lambda cls: None))
     seen = {}
 
     def fake_run(cfg, ctx_factory):
@@ -220,7 +220,7 @@ def test_run_goal_acts_and_returns_what_the_run_recorded(jev_home, fake_desk, tm
         (cfg.out / "run.json").write_text(json.dumps(record))
         return SimpleNamespace(view=None)
 
-    monkeypatch.setattr(service_module, "run", fake_run)
+    monkeypatch.setattr(service_module.Runner, "run", staticmethod(fake_run))
     out = call(new_service(), approving(), "run_goal", goal="save the file", steps=7)
     assert seen["cfg"].act is True and seen["cfg"].steps == 7
     assert seen["cfg"].out.parent == jev_home / "runs"
@@ -231,21 +231,21 @@ def test_run_goal_acts_and_returns_what_the_run_recorded(jev_home, fake_desk, tm
 
 def test_run_goal_reports_each_action_line_as_it_is_taken(jev_home, fake_desk, tmp_path, monkeypatch, clean_env):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test")
-    monkeypatch.setattr(service_module, "make_writer", lambda: None)
-    from yuanji_computer_use.windows_session import report_action
+    monkeypatch.setattr(service_module.Writer, "open", classmethod(lambda cls: None))
+    from yuanji_computer_use.platforms.windows_session import WindowsSession
 
     def fake_run(cfg, ctx_factory):
-        report_action("host: focused Feishu.exe")
-        report_action("clicked '研发交流外部'")
+        WindowsSession.report_action("host: focused Feishu.exe")
+        WindowsSession.report_action("clicked '研发交流外部'")
         cfg.out.mkdir(parents=True, exist_ok=True)
         (cfg.out / "run.json").write_text(json.dumps({"outcome": "done"}))
         return SimpleNamespace(view=None)
 
-    monkeypatch.setattr(service_module, "run", fake_run)
+    monkeypatch.setattr(service_module.Runner, "run", staticmethod(fake_run))
     heard = []
     new_service().call("run_goal", {"goal": "reply"}, approving(), call_id=1, progress=heard.append)
     assert heard == ["host: focused Feishu.exe", "clicked '研发交流外部'"]
-    report_action("after the call")
+    WindowsSession.report_action("after the call")
     assert heard == ["host: focused Feishu.exe", "clicked '研发交流外部'"]
 
 

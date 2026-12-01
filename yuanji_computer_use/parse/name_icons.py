@@ -19,7 +19,7 @@ import math
 from PIL import Image, ImageDraw
 
 from . import weights
-from .caption import CaptionCache, crop, key
+from .caption import CaptionCache, Captioner
 from .runtime import INFERENCE
 
 Box = tuple[float, float, float, float]
@@ -111,13 +111,13 @@ def name_icons(
     pass one. The real call loads Qwen3-VL-2B.
     """
     cache = cache if cache is not None else CaptionCache()
-    crops = [crop(image, box) for box in boxes]
+    crops = [Captioner.crop(image, box) for box in boxes]
     out = [""] * len(boxes)
     pending: dict[str, list[int]] = {}
     for i, icon in enumerate(crops):
         if icon is None:
             continue
-        digest = key(icon)
+        digest = Captioner.key(icon)
         cached = cache.get(digest)
         if cached is not None:
             out[i] = cached

@@ -46,139 +46,132 @@ class Icon:
     glyph: str | None = None  # one Chinese character read inside the box, kept only if captioning fails
 
 
-def area(box: Box) -> float:
-    return max(0.0, box[2] - box[0]) * max(0.0, box[3] - box[1])
+class Fuser:
+    """把文字行和图标框合成屏幕上的一项。"""
 
+    @staticmethod
+    def area(box: Box) -> float:
+        return max(0.0, box[2] - box[0]) * max(0.0, box[3] - box[1])
 
-def intersection(a: Box, b: Box) -> float:
-    return area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
+    @staticmethod
+    def intersection(a: Box, b: Box) -> float:
+        return Fuser.area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
 
+    @staticmethod
+    def overlap(a: Box, b: Box) -> float:
+        """The most of IoU and the intersection's share of either box."""
+        inter, area_a, area_b = Fuser.intersection(a, b), Fuser.area(a), Fuser.area(b)
+        if area_a <= 0 or area_b <= 0:
+            return 0.0
+        return max(inter / (area_a + area_b - inter), inter / area_a, inter / area_b)
 
-def overlap(a: Box, b: Box) -> float:
-    """The most of IoU and the intersection's share of either box."""
-    inter, area_a, area_b = intersection(a, b), area(a), area(b)
-    if area_a <= 0 or area_b <= 0:
-        return 0.0
-    return max(inter / (area_a + area_b - inter), inter / area_a, inter / area_b)
+    @staticmethod
+    def inside(inner: Box, outer: Box, share: float = INSIDE) -> bool:
+        """Whether more than `share` of `inner` lies within `outer`."""
+        a = Fuser.area(inner)
+        return a > 0 and Fuser.intersection(inner, outer) / a > share
 
+    @staticmethod
+    def one_row(boxes: list[Box]) -> bool:
+        """Whether the boxes sit on one row: each overlaps the next in y, top to bottom.
 
-def inside(inner: Box, outer: Box, share: float = INSIDE) -> bool:
-    """Whether more than `share` of `inner` lies within `outer`."""
-    a = area(inner)
-    return a > 0 and intersection(inner, outer) / a > share
+        Two menu rows inside one tall icon box do not. Their y ranges are disjoint, so the lines
+        stay text and the icon is left without a name.
+        """
+        ordered = sorted(boxes, key=lambda box: (box[1], box[0]))
+        return all(min(a[3], b[3]) > max(a[1], b[1]) for a, b in itertools.pairwise(ordered))
 
+    @staticmethod
+    def distinct_icons(icons: list[tuple[Box, float]], threshold: float = ICON_OVERLAP) -> list[tuple[Box, float]]:
+        """Rule 1: drop each icon box that overlaps a smaller one by more than `threshold`."""
+        kept = []
+        for i, (box, score) in enumerate(icons):
+            if Fuser.area(box) <= 0:
+                continue
+            smaller = any(
+                j != i and Fuser.area(other) > 0 and Fuser.overlap(box, other) > threshold and Fuser.area(box) > Fuser.area(other)
+                for j, (other, _) in enumerate(icons)
+            )
+            if not smaller:
+                kept.append((box, score))
+        return kept
 
-def one_row(boxes: list[Box]) -> bool:
-    """Whether the boxes sit on one row: each overlaps the next in y, top to bottom.
+    @staticmethod
+    def cjk_glyph(text: str) -> bool:
+        """Whether `text` is a single Chinese character, the usual misread of a drawn icon."""
+        stripped = text.strip()
+        return len(stripped) == 1 and "\u4e00" <= stripped <= "\u9fff"
 
-    Two menu rows inside one tall icon box do not. Their y ranges are disjoint, so the lines
-    stay text and the icon is left without a name.
-    """
-    ordered = sorted(boxes, key=lambda box: (box[1], box[0]))
-    return all(min(a[3], b[3]) > max(a[1], b[1]) for a, b in itertools.pairwise(ordered))
+    @staticmethod
+    def under(box: Box, line: Box) -> bool:
+        """Whether `line` sits against the bottom of `box`: centered on it, and no farther than half the box."""
+        height = box[3] - box[1]
+        if height <= 0:
+            return False
+        if not box[0] <= (line[0] + line[2]) / 2 <= box[2]:
+            return False
+        if line[1] < box[3] - height / 2:
+            return False
+        return line[1] - box[3] <= height / 2
 
+    @staticmethod
+    def stacked_label(box: Box, held: list[Line]) -> Line | None:
+        """The label under a glyph, when the lines inside `box` are that shape and not one row."""
+        ordered = sorted(held, key=lambda ln: (ln[2][1], ln[2][0]))
+        if len(ordered) < 2 or Fuser.one_row([ln[2] for ln in ordered]):
+            return None
+        label = ordered[-1]
+        mid = (box[1] + box[3]) / 2
+        if (label[2][1] + label[2][3]) / 2 <= mid:
+            return None
+        if any(len(ln[0].strip()) > GLYPH_CHARS for ln in ordered[:-1]):
+            return None
+        return label
 
-def distinct_icons(icons: list[tuple[Box, float]], threshold: float = ICON_OVERLAP) -> list[tuple[Box, float]]:
-    """Rule 1: drop each icon box that overlaps a smaller one by more than `threshold`."""
-    kept = []
-    for i, (box, score) in enumerate(icons):
-        if area(box) <= 0:
-            continue
-        smaller = any(
-            j != i and area(other) > 0 and overlap(box, other) > threshold and area(box) > area(other)
-            for j, (other, _) in enumerate(icons)
-        )
-        if not smaller:
-            kept.append((box, score))
-    return kept
+    @staticmethod
+    def label_below(box: Box, lines: list[Line], taken: set[int]) -> int | None:
+        """The closest short line against `box`'s bottom, or None."""
+        best: int | None = None
+        best_gap = 0.0
+        for index, (text, _, line_box) in enumerate(lines):
+            if index in taken or not Fuser.under(box, line_box):
+                continue
+            if not BELOW_CHARS[0] <= len(text.strip()) <= BELOW_CHARS[1]:
+                continue
+            gap = abs(line_box[1] - box[3])
+            if best is None or gap < best_gap:
+                best, best_gap = index, gap
+        return best
 
-
-def cjk_glyph(text: str) -> bool:
-    """Whether `text` is a single Chinese character, the usual misread of a drawn icon."""
-    stripped = text.strip()
-    return len(stripped) == 1 and "\u4e00" <= stripped <= "\u9fff"
-
-
-def under(box: Box, line: Box) -> bool:
-    """Whether `line` sits against the bottom of `box`: centered on it, and no farther than half the box.
-
-    A word drawn under an icon overlaps the box's bottom edge without being mostly inside it, which
-    is why the inside-the-box rule never sees it. The line's center is in the box's x range, and
-    the gap from the box's bottom to the line's top is at most half the box's height.
-    """
-    height = box[3] - box[1]
-    if height <= 0:
-        return False
-    if not box[0] <= (line[0] + line[2]) / 2 <= box[2]:
-        return False
-    if line[1] < box[3] - height / 2:
-        return False
-    return line[1] - box[3] <= height / 2
-
-
-def stacked_label(box: Box, held: list[Line]) -> Line | None:
-    """The label under a glyph, when the lines inside `box` are that shape and not one row.
-
-    A button draws the icon on top and the word underneath. OCR reads the icon as a character or
-    two, so the lines are not one row and would otherwise name nothing. The word is the lowest
-    line and its center is in the lower half of the box; every line above it is that short. A menu,
-    whose rows are phrases, is not this shape and stays unnamed here.
-    """
-    ordered = sorted(held, key=lambda ln: (ln[2][1], ln[2][0]))
-    if len(ordered) < 2 or one_row([ln[2] for ln in ordered]):
-        return None
-    label = ordered[-1]
-    mid = (box[1] + box[3]) / 2
-    if (label[2][1] + label[2][3]) / 2 <= mid:
-        return None
-    if any(len(ln[0].strip()) > GLYPH_CHARS for ln in ordered[:-1]):
-        return None
-    return label
-
-
-def fuse(lines: list[Line], icons: list[tuple[Box, float]]) -> tuple[list[Line], list[Icon]]:
-    """The OCR lines that stay text, and the icons with their text or None, both in the order given."""
-    taken: set[int] = set()
-    fused: list[Icon] = []
-    for box, score in distinct_icons(icons):
-        if any(inside(box, line_box) for _, _, line_box in lines):
-            continue
-        held = [i for i, (_, _, line_box) in enumerate(lines) if i not in taken and inside(line_box, box)]
-        label = stacked_label(box, [lines[i] for i in held]) if held and not one_row([lines[i][2] for i in held]) else None
-        if held and not one_row([lines[i][2] for i in held]) and label is None:
-            held = []
-        taken.update(held)
-        if label is not None:
-            fused.append(Icon(box, score, label[0], label[1]))
-        elif len(held) == 1 and cjk_glyph(lines[held[0]][0]):
-            fused.append(Icon(box, score, glyph=lines[held[0]][0].strip()))
-        elif held:
-            text = " ".join(lines[i][0] for i in held)
-            fused.append(Icon(box, score, text, min(lines[i][1] for i in held)))
-        else:
-            fused.append(Icon(box, score))
-    for index, icon in enumerate(fused):
-        if icon.text is not None:
-            continue
-        claim = _label_below(icon.box, lines, taken)
-        if claim is None:
-            continue
-        taken.add(claim)
-        text, conf, _ = lines[claim]
-        fused[index] = Icon(icon.box, icon.score, text, conf, icon.glyph)
-    return [line for i, line in enumerate(lines) if i not in taken], fused
-
-
-def _label_below(box: Box, lines: list[Line], taken: set[int]) -> int | None:
-    """The closest short line against `box`'s bottom, or None."""
-    best: int | None = None
-    best_gap = 0.0
-    for index, (text, _, line_box) in enumerate(lines):
-        if index in taken or not under(box, line_box):
-            continue
-        if not BELOW_CHARS[0] <= len(text.strip()) <= BELOW_CHARS[1]:
-            continue
-        gap = abs(line_box[1] - box[3])
-        if best is None or gap < best_gap:
-            best, best_gap = index, gap
-    return best
+    @staticmethod
+    def fuse(lines: list[Line], icons: list[tuple[Box, float]]) -> tuple[list[Line], list[Icon]]:
+        """The OCR lines that stay text, and the icons with their text or None, both in the order given."""
+        taken: set[int] = set()
+        fused: list[Icon] = []
+        for box, score in Fuser.distinct_icons(icons):
+            if any(Fuser.inside(box, line_box) for _, _, line_box in lines):
+                continue
+            held = [i for i, (_, _, line_box) in enumerate(lines) if i not in taken and Fuser.inside(line_box, box)]
+            label = Fuser.stacked_label(box, [lines[i] for i in held]) if held and not Fuser.one_row([lines[i][2] for i in held]) else None
+            if held and not Fuser.one_row([lines[i][2] for i in held]) and label is None:
+                held = []
+            taken.update(held)
+            if label is not None:
+                fused.append(Icon(box, score, label[0], label[1]))
+            elif len(held) == 1 and Fuser.cjk_glyph(lines[held[0]][0]):
+                fused.append(Icon(box, score, glyph=lines[held[0]][0].strip()))
+            elif held:
+                text = " ".join(lines[i][0] for i in held)
+                fused.append(Icon(box, score, text, min(lines[i][1] for i in held)))
+            else:
+                fused.append(Icon(box, score))
+        for index, icon in enumerate(fused):
+            if icon.text is not None:
+                continue
+            claim = Fuser.label_below(icon.box, lines, taken)
+            if claim is None:
+                continue
+            taken.add(claim)
+            text, conf, _ = lines[claim]
+            fused[index] = Icon(icon.box, icon.score, text, conf, icon.glyph)
+        return [line for i, line in enumerate(lines) if i not in taken], fused

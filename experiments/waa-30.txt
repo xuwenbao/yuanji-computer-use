@@ -1,0 +1,37 @@
+# Locked 30-task list for the step-limit x confidence comparison.
+# The first 10 keep the previous run's order.
+# The next 20 are local GUI tasks (open, save, rename, toggle, set a field).
+# Notepad has only the two tasks already in the first 10, so those two extra
+# slots went to domains the first 10 do not cover. Infeasible tasks, logins,
+# and tasks that depend on a live web page were skipped. The added 20 are
+# sorted by domain, then by id. Every condition uses this file, in this order.
+file_explorer/2b0c0844-bd4f-42ba-a25e-afb4267d51e2-WOS
+file_explorer/34a4fee9-e52e-4a4a-96d2-68d35091504a-WOS
+file_explorer/b8ab0ae1-d2b4-4e6f-b609-df7d76b456d7-WOS
+notepad/a7d4b6c5-569b-452e-9e1d-ffdb3d431d15-WOS
+notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS
+windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-2
+clock/02F10F89-7171-4D37-8550-A00BA8930CDF-2-WOS
+chrome/7a5a7856-f1b6-42a4-ade9-1ca81ca0f263-wos
+vlc/9195653c-f4aa-453d-aa95-787f6ccfaae9-2-WOS
+settings/a659b26e-4e31-40c1-adaf-34742b6c44ac-wos
+chrome/030eeff7-b492-4218-b312-701ec99ee0cc-wos
+chrome/af630914-714e-4a24-a7bb-f9af687d3b91-wos
+clock/02F10F89-7171-4D37-8550-A00BA8930CDF-WOS
+clock/91A30BE9-0E11-4374-8D43-41D4D097080A-WOS
+file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS
+file_explorer/e27984c7-968c-48d7-b2c3-6e45cdcc5249-WOS
+libreoffice_calc/01b269ae-2111-4a07-81fd-3fcd711993b0-WOS
+libreoffice_calc/39aa4e37-dc91-482e-99af-132a612d40f3-WOS
+libreoffice_writer/0b17a146-2934-46c7-8727-73ff6b6483e8-WOS
+libreoffice_writer/3ef2b351-8a84-4ff2-8724-d86eae9b842e-WOS
+microsoft_paint/15f8de6e-3d39-40e4-af17-bdbb2393c0d9-WOS
+microsoft_paint/44dbac63-32bf-4cd2-81b4-ad6803ec812d-WOS
+msedge/2acd62b4-a2ab-44a7-a7e3-f5227bbd8324-wos
+settings/37e10fc4-b4c5-4b02-a65c-bfae8bc51d3f-wos
+settings/46adf721-2949-4426-b069-010b7c128d8f-wos
+vlc/215dfd39-f493-4bc3-a027-8a97d72c61bf-WOS
+vlc/8ba5ae7a-5ae5-4eab-9fcc-5dd4fe3abf89-WOS
+vs_code/982d12a5-beab-424f-8d38-d2a48429e511-WOS
+windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS
+windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-3

@@ -217,7 +217,7 @@ the OCR can read.
 
 Ctrl-C when the terminal has focus. A key or mouse button goes back up even when Ctrl-C
 lands between its down and its up. The loop also stops itself on `done` or `none`, on confidence under
-`--min-confidence` (0.3), when it stalls, or at `--steps`. Each of those stops goes to the
+`--min-confidence` (0.5), when it stalls, or at `--steps`. Each of those stops goes to the
 writer, which answers and may hand the run back (below).
 
 ## Stalls
@@ -333,7 +333,7 @@ screen it looped on, that action is refused. The second time one fires, the take
 A refused move goes into the history as refused and costs an action. `done` and `give_up` do
 not. A reply with no usable action is recorded and the takeover continues; the second such
 reply in a row ends it. A missing `achieved` counts as false. The takeover ends on `done` or
-`give_up`, on a second loop, or after `CLICKER_DRIVER_STEPS` (20) actions, which do not come out
+`give_up`, on a second loop, or after `CLICKER_DRIVER_STEPS` (30) actions, which do not come out
 of `--steps`; then the writer answers once more on the final screen. History lines start with
 `driver: `. One screen writes one `step-NNN-driver.json` with the call index, the action's
 result, and the `tools` called on that screen in order (name, arguments, and a truncated result).

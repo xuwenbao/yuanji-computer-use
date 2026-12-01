@@ -11,7 +11,7 @@ num_workers="1"
 result_dir="./results"
 json_name="evaluation_examples_windows/test_all.json"
 diff_lvl="normal"
-max_steps="${WAA_MAX_STEPS:-15}"  # jev: WAA's own budget unless a run names another
+max_steps="${WAA_MAX_STEPS:-30}"  # jev: D-cell budget unless a run names another
 
 # parse agent argument
 while [[ $# -gt 0 ]]; do
