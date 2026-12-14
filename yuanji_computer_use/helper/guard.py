@@ -32,6 +32,12 @@ class GuardedDesktop:
         app, _ = self._inner.frontmost_app_and_pid()
         self._gate.check(app, typing=typing)
 
+    def _at(self, point, typing: bool = False) -> None:
+        """Gate on the app under `point`, so a click on a covered window is refused for that app."""
+        self.check_abort()
+        app, _ = self._inner.app_at(point)
+        self._gate.check(app, typing=typing)
+
     # the escape hatch
     def check_abort(self) -> None:
         if self._cancel.is_set():
@@ -52,8 +58,12 @@ class GuardedDesktop:
 
     # input
     def click_at(self, point, button: str = "left", count: int = 1, modifier: str | None = None) -> None:
-        self._front()
+        self._at(point)
         self._inner.click_at(point, button=button, count=count, modifier=modifier)
+
+    def drag(self, start, end) -> None:
+        self._at(start)
+        self._inner.drag(start, end)
 
     def press(self, key: str, command: bool = False) -> None:
         self._front(typing=True)
@@ -68,7 +78,10 @@ class GuardedDesktop:
         self._inner.clear_field()
 
     def scroll(self, lines: int, at=None) -> None:
-        self._front()
+        if at is not None:
+            self._at(at)
+        else:
+            self._front()
         self._inner.scroll(lines, at=at)
 
     # apps and windows

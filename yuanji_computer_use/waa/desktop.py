@@ -427,6 +427,10 @@ class WAADesktop:
         view = self._view()
         return view.app, view.pid
 
+    def app_at(self, point: tuple[float, float]) -> tuple[str, int]:
+        """The VM observation is one window; the app in front is the one under any point."""
+        return self.frontmost_app_and_pid()
+
     def list_windows(self) -> list[tuple[str, str, str]]:
         """The one window this observation shows, when it has a title."""
         view = self._view()

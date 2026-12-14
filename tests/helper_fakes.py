@@ -45,6 +45,9 @@ class FakeDesktop:
     def frontmost_app_and_pid(self):
         return self.front, 42
 
+    def app_at(self, point):
+        return getattr(self, "at_point", self.front), 42
+
     def check_abort(self):
         if self.abort:
             raise Abort("stopped by the user (Esc)")
@@ -54,6 +57,9 @@ class FakeDesktop:
 
     def click_at(self, point, button="left", count=1, modifier=None):
         self.calls.append(("click_at", point, button, count))
+
+    def drag(self, start, end):
+        self.calls.append(("drag", start, end))
 
     def press(self, key, command=False):
         self.calls.append(("press", key, command))

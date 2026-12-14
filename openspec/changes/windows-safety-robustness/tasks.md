@@ -5,9 +5,9 @@
 
 ## 2. Integrity and secure desktop
 
-- [ ] 2.1 Pure compare + desktop-name rules; Windows adapter checks before keyboard / click / drag / scroll
-- [ ] 2.2 Gate uses the app at the click point; `Forbidden` → MCP `forbidden`; `run_goal` aborts
-- [ ] 2.3 Intercept new machine calls in `tests/conftest.py`
+- [x] 2.1 Pure compare + desktop-name rules; Windows adapter checks before keyboard / click / drag / scroll
+- [x] 2.2 Gate uses the app at the click point; `Forbidden` → MCP `forbidden`; `run_goal` aborts
+- [x] 2.3 Intercept new machine calls in `tests/conftest.py`
 
 ## 3. Click-point verification
 

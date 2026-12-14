@@ -37,6 +37,14 @@ class Abort(Exception):
     """Raised when the user triggers an escape hatch."""
 
 
+class Forbidden(Abort):
+    """An input the platform refused: elevated target, unreadable process, or a secure desktop.
+
+    An `Abort`, so `run_goal` stops before acting, the same way as an approval denial. Primitives
+    map it to MCP `forbidden`.
+    """
+
+
 @dataclass(frozen=True)
 class ElementState:
     """Whether an accessibility element can still be acted on, read just before the action.

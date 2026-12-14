@@ -31,7 +31,7 @@ import win32gui
 import win32process
 from PIL import Image, ImageGrab
 
-from ..models import Abort, AxNode, ElementState, Field, Missed
+from ..models import Abort, AxNode, ElementState, Field, Forbidden, Missed
 from .ax_walk import AX_PRESS, AxAttrs, AxFacts, AxWalk, Frame
 from .uia_patterns import OPERATION_PATTERN, PATTERN_IDS
 from .uia_roles import CONTROL_TYPE_TO_ROLE as CONTROL_TYPE_TO_ROLE
@@ -39,6 +39,7 @@ from .uia_roles import Roles
 from .wheel import LINES_PER_NOTCH as LINES_PER_NOTCH
 from .wheel import WHEEL_DELTA as WHEEL_DELTA
 from .wheel import Wheel
+from .win_safety import integrity_reason, secure_desktop_reason
 
 with suppress(AttributeError, OSError):  # pre-8.1 Windows without shcore, or awareness set by the host process
     ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE
@@ -102,6 +103,22 @@ MOUSEEVENTF_RIGHTDOWN = 0x0008
 MOUSEEVENTF_RIGHTUP = 0x0010
 MOUSEEVENTF_WHEEL = 0x0800
 
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+TOKEN_QUERY = 0x0008
+TOKEN_INTEGRITY_LEVEL = 25
+DESKTOP_READOBJECTS = 0x0001
+UOI_NAME = 2
+GA_ROOT = 2
+GA_ROOTOWNER = 3
+
+
+class _SidAndAttributes(ctypes.Structure):
+    _fields_ = [("Sid", ctypes.c_void_p), ("Attributes", ctypes.c_uint32)]
+
+
+class _TokenMandatoryLabel(ctypes.Structure):
+    _fields_ = [("Label", _SidAndAttributes)]
+
 
 class _MouseInput(ctypes.Structure):
     _fields_ = [
@@ -141,6 +158,8 @@ DRAG_STEPS = 8  # the button stays down across these moves, so a drop lands wher
 
 class WindowsDesktop:
     """The Windows desktop: input, windows, capture, and accessibility."""
+
+    _integrity_cache: tuple[int, str | None] | None = None
 
     @staticmethod
     def exe_stem(name: str) -> str:
@@ -252,6 +271,146 @@ class WindowsDesktop:
         return "Ctrl-C"
 
     @staticmethod
+    def _begin_input() -> None:
+        """Drop the per-call integrity cache so the next guard looks again."""
+        WindowsDesktop._integrity_cache = None
+
+    @staticmethod
+    def _own_integrity() -> int | None:
+        return WindowsDesktop._process_integrity(os.getpid())
+
+    @staticmethod
+    def _guard_input(point: tuple[float, float] | None = None) -> None:
+        """Refuse input aimed at a higher-integrity process, an unreadable one, or a secure desktop.
+
+        Keyboard input (no point) uses the foreground window. Click, drag, and scroll use the window
+        under the point. The integrity read is cached until `_begin_input`, so typing does not
+        re-open the token for every character.
+        """
+        reason = secure_desktop_reason(WindowsDesktop._input_desktop_name())
+        if reason:
+            raise Forbidden(reason)
+        if point is None:
+            name, pid = WindowsDesktop.frontmost_app_and_pid()
+        else:
+            name, pid = WindowsDesktop.app_at(point)
+        cached = WindowsDesktop._integrity_cache
+        if cached is not None and cached[0] == pid:
+            if cached[1]:
+                raise Forbidden(cached[1])
+            return
+        reason = integrity_reason(WindowsDesktop._own_integrity(), WindowsDesktop._process_integrity(pid), name)
+        WindowsDesktop._integrity_cache = (pid, reason)
+        if reason:
+            raise Forbidden(reason)
+
+    @staticmethod
+    def _input_desktop_name() -> str | None:
+        """The desktop that currently receives input, or None when Windows will not say.
+
+        OpenInputDesktop fails on the UAC secure desktop from a medium-integrity process, which is
+        also "not Default".
+        """
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.OpenInputDesktop.argtypes = (ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32)
+        user32.OpenInputDesktop.restype = ctypes.c_void_p
+        user32.GetUserObjectInformationW.argtypes = (
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            ctypes.c_uint32,
+            ctypes.POINTER(ctypes.c_uint32),
+        )
+        user32.GetUserObjectInformationW.restype = ctypes.c_int
+        user32.CloseDesktop.argtypes = (ctypes.c_void_p,)
+        user32.CloseDesktop.restype = ctypes.c_int
+        handle = user32.OpenInputDesktop(0, False, DESKTOP_READOBJECTS)
+        if not handle:
+            return None
+        try:
+            buf = ctypes.create_unicode_buffer(256)
+            needed = ctypes.c_uint32()
+            if not user32.GetUserObjectInformationW(handle, UOI_NAME, buf, ctypes.sizeof(buf), ctypes.byref(needed)):
+                return None
+            return buf.value or None
+        finally:
+            user32.CloseDesktop(handle)
+
+    @staticmethod
+    def _process_integrity(pid: int) -> int | None:
+        """The mandatory integrity RID of `pid`, or None when the process or its token cannot be opened."""
+        if pid <= 0:
+            return None
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        adv = ctypes.WinDLL("advapi32", use_last_error=True)
+        kernel.OpenProcess.argtypes = (ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32)
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        kernel.CloseHandle.argtypes = (ctypes.c_void_p,)
+        kernel.CloseHandle.restype = ctypes.c_int
+        adv.OpenProcessToken.argtypes = (ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p))
+        adv.OpenProcessToken.restype = ctypes.c_int
+        adv.GetTokenInformation.argtypes = (
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            ctypes.c_uint32,
+            ctypes.POINTER(ctypes.c_uint32),
+        )
+        adv.GetTokenInformation.restype = ctypes.c_int
+        adv.GetSidSubAuthorityCount.argtypes = (ctypes.c_void_p,)
+        adv.GetSidSubAuthorityCount.restype = ctypes.POINTER(ctypes.c_ubyte)
+        adv.GetSidSubAuthority.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
+        adv.GetSidSubAuthority.restype = ctypes.POINTER(ctypes.c_uint32)
+        process = kernel.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if not process:
+            return None
+        try:
+            token = ctypes.c_void_p()
+            if not adv.OpenProcessToken(process, TOKEN_QUERY, ctypes.byref(token)):
+                return None
+            try:
+                size = ctypes.c_uint32()
+                adv.GetTokenInformation(token, TOKEN_INTEGRITY_LEVEL, None, 0, ctypes.byref(size))
+                if not size.value:
+                    return None
+                buf = ctypes.create_string_buffer(size.value)
+                if not adv.GetTokenInformation(token, TOKEN_INTEGRITY_LEVEL, buf, size.value, ctypes.byref(size)):
+                    return None
+                label = ctypes.cast(buf, ctypes.POINTER(_TokenMandatoryLabel)).contents
+                sid = label.Label.Sid
+                if not sid:
+                    return None
+                count = adv.GetSidSubAuthorityCount(sid).contents
+                return int(adv.GetSidSubAuthority(sid, count - 1).contents)
+            finally:
+                kernel.CloseHandle(token)
+        finally:
+            kernel.CloseHandle(process)
+
+    @staticmethod
+    def _window_from_point(point: tuple[float, float]) -> int:
+        """Top-level owner of the window at `point`, or 0 when there is none."""
+        hwnd = int(win32gui.WindowFromPoint((round(point[0]), round(point[1]))) or 0)
+        if not hwnd:
+            return 0
+        try:
+            root = int(win32gui.GetAncestor(hwnd, GA_ROOTOWNER) or 0)
+            if not root:
+                root = int(win32gui.GetAncestor(hwnd, GA_ROOT) or 0)
+        except pywintypes.error:
+            return hwnd
+        return root or hwnd
+
+    @staticmethod
+    def app_at(point: tuple[float, float]) -> tuple[str, int]:
+        """Name and pid of the process that owns the window under `point`."""
+        hwnd = WindowsDesktop._window_from_point(point)
+        if not hwnd:
+            return WindowsDesktop.frontmost_app_and_pid()
+        pid = WindowsDesktop._window_pid(hwnd)
+        return WindowsDesktop.display_name(WindowsDesktop._process_name(pid)), pid
+
+    @staticmethod
     def _cursor_after_move() -> tuple[float, float] | None:
         """Where the cursor is, or None when Windows refuses the read.
 
@@ -292,8 +451,10 @@ class WindowsDesktop:
         Windows refuses the read, the check is skipped and the button is pressed at the point the
         move was sent to. `button` is left or right, `count` is 2 for a double-click, and `modifier`
         is `add` (Control) or `range` (Shift), held around the click and released even when the click
-        fails.
+        fails. Integrity of the window under the point is checked first.
         """
+        WindowsDesktop._begin_input()
+        WindowsDesktop._guard_input(point)
         target = (round(point[0]), round(point[1]))
         WindowsDesktop._move(target)
         actual = WindowsDesktop._cursor_after_move()
@@ -327,6 +488,8 @@ class WindowsDesktop:
         When Windows refuses to say where the cursor landed, the check is skipped and the button
         goes down at the point the move was sent to.
         """
+        WindowsDesktop._begin_input()
+        WindowsDesktop._guard_input(start)
         origin = (round(start[0]), round(start[1]))
         dest = (round(end[0]), round(end[1]))
         WindowsDesktop._move(origin)
@@ -344,6 +507,8 @@ class WindowsDesktop:
 
     @staticmethod
     def press(key: str, command: bool = False) -> None:
+        WindowsDesktop._begin_input()
+        WindowsDesktop._guard_input()
         for vk, flags in WindowsDesktop.key_events(key, command):
             WindowsDesktop._send(WindowsDesktop._key(vk=vk, flags=flags))
 
@@ -368,6 +533,8 @@ class WindowsDesktop:
 
     @staticmethod
     def type_text(text: str) -> None:
+        WindowsDesktop._begin_input()
+        WindowsDesktop._guard_input()
         for unit, flags in WindowsDesktop.unicode_events(text):
             WindowsDesktop._send(WindowsDesktop._key(scan=unit, flags=flags))
 
@@ -379,6 +546,8 @@ class WindowsDesktop:
     @staticmethod
     def scroll(lines: int, at: tuple[float, float] | None = None) -> None:
         """Scroll the view under the cursor. Park it on `at`, or over the frontmost window."""
+        WindowsDesktop._begin_input()
+        WindowsDesktop._guard_input(at)
         center = at if at is not None else WindowsDesktop.frontmost_window_center()
         if center is not None:
             WindowsDesktop._move((round(center[0]), round(center[1])))

@@ -267,6 +267,11 @@ class MacDesktop:
         return name, int(pid)
 
     @staticmethod
+    def app_at(point: tuple[float, float]) -> tuple[str, int]:
+        """macOS has no WindowFromPoint in this adapter; the app in front stands in."""
+        return MacDesktop.frontmost_app_and_pid()
+
+    @staticmethod
     def frontmost_pid() -> int:
         return int(
             MacDesktop.osascript(

@@ -27,7 +27,7 @@ from pathlib import Path
 from .. import config
 from ..actions import ActionPerformer, Context
 from ..llm.writer import Writer
-from ..models import Abort, Item, Missed, Screen
+from ..models import Abort, Forbidden, Item, Missed, Screen
 from ..parse.runtime import Runtime
 from ..perception.pipeline import Capture, Perceiver
 from ..platforms.adapter import current, desktop, using
@@ -147,7 +147,7 @@ class Service:
             heard = reporting_actions(progress) if progress is not None else contextlib.nullcontext()
             with using(GuardedDesktop(current(), caller.gate, cancel)), heard:
                 return fn(caller, **args)
-        except Denied as e:
+        except (Denied, Forbidden) as e:
             raise ToolFailure("forbidden", str(e)) from None
         except Abort as e:
             raise ToolFailure("aborted", str(e) or "aborted") from None

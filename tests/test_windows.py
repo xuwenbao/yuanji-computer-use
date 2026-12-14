@@ -4,7 +4,7 @@ import ctypes
 
 import pytest
 
-from yuanji_computer_use.models import ROLE_WORDS, TEXT_ROLES, Missed
+from yuanji_computer_use.models import ROLE_WORDS, TEXT_ROLES, Forbidden, Missed
 from yuanji_computer_use.platforms import windows
 from yuanji_computer_use.platforms.uia_roles import Roles
 from yuanji_computer_use.platforms.wheel import Wheel
@@ -12,6 +12,7 @@ from yuanji_computer_use.platforms.windows import KEYEVENTF_EXTENDEDKEY, KEYEVEN
 
 # Captured before the machine guard replaces it.
 _ELEMENT_TEXT = windows.WindowsDesktop.element_text
+_GUARD_INPUT = windows.WindowsDesktop._guard_input
 
 # ------------------------------------------------------------------ roles
 
@@ -395,3 +396,64 @@ def test_element_text_reads_the_document_then_the_value_then_nothing(monkeypatch
     assert windows.WindowsDesktop.element_text(Element(value=Value())) == "just the value"
     assert windows.WindowsDesktop.element_text(Element()) is None
     assert windows.WindowsDesktop.element_text(None) is None
+
+
+# ------------------------------------------------------------------ integrity and the input desktop
+
+
+def _restore_guard(monkeypatch, *, desktop="Default", own=0x2000, target=0x2000, front=("notepad.exe", 9), at=None):
+    monkeypatch.setattr(windows.WindowsDesktop, "_guard_input", staticmethod(_GUARD_INPUT))
+    monkeypatch.setattr(windows.WindowsDesktop, "_input_desktop_name", staticmethod(lambda: desktop))
+    monkeypatch.setattr(windows.WindowsDesktop, "_own_integrity", staticmethod(lambda: own))
+    monkeypatch.setattr(windows.WindowsDesktop, "_process_integrity", staticmethod(lambda pid: target))
+    monkeypatch.setattr(windows.WindowsDesktop, "frontmost_app_and_pid", staticmethod(lambda: front))
+    if at is not None:
+        monkeypatch.setattr(windows.WindowsDesktop, "app_at", staticmethod(lambda point: at))
+    WindowsDesktop._begin_input()
+
+
+def test_a_medium_foreground_app_may_receive_keys(monkeypatch):
+    _restore_guard(monkeypatch)
+    WindowsDesktop._guard_input()
+
+
+def test_an_elevated_foreground_app_is_forbidden(monkeypatch):
+    _restore_guard(monkeypatch, target=0x3000)
+    with pytest.raises(Forbidden, match="elevated_target:"):
+        WindowsDesktop._guard_input()
+
+
+def test_an_unreadable_target_is_forbidden(monkeypatch):
+    _restore_guard(monkeypatch, target=None)
+    with pytest.raises(Forbidden, match="target_unconfirmed:"):
+        WindowsDesktop._guard_input()
+
+
+def test_a_secure_desktop_is_forbidden(monkeypatch):
+    _restore_guard(monkeypatch, desktop="Winlogon")
+    with pytest.raises(Forbidden, match="secure_desktop:"):
+        WindowsDesktop._guard_input()
+
+
+def test_a_click_guards_the_window_under_the_point(monkeypatch):
+    _restore_guard(monkeypatch, target=0x3000, at=("consent.exe", 4))
+    with pytest.raises(Forbidden, match=r"elevated_target: consent\.exe"):
+        WindowsDesktop._guard_input((100.0, 200.0))
+
+
+def test_integrity_is_read_once_per_call(monkeypatch):
+    seen: list[int] = []
+
+    def integrity(pid):
+        seen.append(pid)
+        return 0x2000
+
+    _restore_guard(monkeypatch)
+    monkeypatch.setattr(windows.WindowsDesktop, "_process_integrity", staticmethod(integrity))
+    WindowsDesktop._begin_input()
+    WindowsDesktop._guard_input()
+    WindowsDesktop._guard_input()
+    assert seen == [9]
+    WindowsDesktop._begin_input()
+    WindowsDesktop._guard_input()
+    assert seen == [9, 9]

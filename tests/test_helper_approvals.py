@@ -132,6 +132,25 @@ def test_a_cancel_stops_at_the_next_abort_check():
     assert inner.calls == []
 
 
+def test_a_click_checks_the_app_under_the_point():
+    desk, inner, _ = guarded(front="notepad.exe")
+    inner.at_point = "cmd.exe"
+    with pytest.raises(Denied, match="never driven"):
+        desk.click_at((10.0, 20.0))
+    assert inner.calls == []
+    inner.at_point = "notepad.exe"
+    desk.click_at((10.0, 20.0))
+    assert inner.calls == [("click_at", (10.0, 20.0), "left", 1)]
+
+
+def test_a_drag_checks_the_app_under_the_start():
+    desk, inner, _ = guarded(front="notepad.exe")
+    inner.at_point = "cmd.exe"
+    with pytest.raises(Denied, match="never driven"):
+        desk.drag((1.0, 1.0), (2.0, 2.0))
+    assert inner.calls == []
+
+
 def test_an_inner_abort_still_stops_input():
     desk, inner, _ = guarded()
     inner.abort = True

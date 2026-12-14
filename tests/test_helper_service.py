@@ -10,7 +10,7 @@ from PIL import Image
 from yuanji_computer_use.helper import service as service_module
 from yuanji_computer_use.helper.approvals import Gate
 from yuanji_computer_use.helper.service import Caller, Service, ToolFailure
-from yuanji_computer_use.models import Item, Missed, Screen
+from yuanji_computer_use.models import Forbidden, Item, Missed, Screen
 from yuanji_computer_use.platforms.adapter import desktop, using
 
 
@@ -179,6 +179,16 @@ def test_a_refused_app_is_forbidden(jev_home, fake_desk, tmp_path):
     fake_desk.front = "cmd.exe"
     assert failure(new_service(), approving(), "press_key", key="return").kind == "forbidden"
     assert fake_desk.calls == []
+
+
+def test_an_elevated_target_is_forbidden(jev_home, fake_desk, tmp_path, monkeypatch):
+    def click(*args, **kwargs):
+        raise Forbidden("elevated_target: notepad.exe is higher integrity than yuanji-computer-use")
+
+    monkeypatch.setattr(fake_desk, "click_at", click)
+    error = failure(new_service(), approving(), "click", x=1.0, y=2.0)
+    assert error.kind == "forbidden"
+    assert error.message.startswith("elevated_target:")
 
 
 def test_a_call_while_another_runs_is_busy_and_not_queued(jev_home, fake_desk, tmp_path):

@@ -142,6 +142,9 @@ def no_real_machine(monkeypatch):
     for name in (
         "_send",
         "_move",
+        "_window_from_point",
+        "_input_desktop_name",
+        "_process_integrity",
         "screenshot",
         "activate",
         "open_url",
@@ -172,6 +175,9 @@ def no_real_machine(monkeypatch):
     ):
         monkeypatch.setattr(windows_session.WindowsSession, name, staticmethod(refuse(f"windows_session.{name}")))
     monkeypatch.setattr(windows.WindowsDesktop, "mouse_location", staticmethod(lambda: (500.0, 500.0)))
+    # Integrity and click-target checks talk to Win32; tests of input events patch the send path
+    # and need these to stay quiet, the way the pointer reads as mid-screen.
+    monkeypatch.setattr(windows.WindowsDesktop, "_guard_input", staticmethod(lambda point=None: None))
 
     # The browser backend: no Chrome and no process of any kind, nothing over CDP, and no
     # connection except to a server on this machine that the test started itself.
@@ -200,6 +206,7 @@ def no_real_machine(monkeypatch):
     monkeypatch.setattr(parse_caption.Captioner, "load_model", staticmethod(refuse_model("the icon captioner")))
     monkeypatch.setattr(parse_name_icons, "load_model", refuse_model("the Qwen icon namer"))
     monkeypatch.setattr(parse_ocr.Ocr, "_engine", staticmethod(refuse_model("the OCR engine")))
+
 
 @pytest.fixture
 def fake_models(monkeypatch):
