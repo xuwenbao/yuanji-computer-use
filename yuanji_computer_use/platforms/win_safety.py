@@ -26,3 +26,52 @@ def secure_desktop_reason(name: str | None) -> str | None:
     if name != "Default":
         return f"secure_desktop: the input desktop is {name!r}, not Default"
     return None
+
+
+def point_in_rect(point: tuple[float, float], rect: tuple[float, float, float, float]) -> bool:
+    """Whether `point` sits inside `rect` as x, y, w, h. The right and bottom edges are outside."""
+    x, y = point
+    left, top, width, height = rect
+    return left <= x < left + width and top <= y < top + height
+
+
+def window_hit_reason(
+    *,
+    in_target_rect: bool,
+    target_hwnd: int,
+    target_pid: int,
+    hit_hwnd: int,
+    hit_pid: int,
+    hit_title: str,
+    hit_process: str,
+) -> str | None:
+    """`missed` reason when another process's window covers the click point.
+
+    A point outside the target rect (taskbar, desktop) is not refused here. A hit that belongs to
+    the same process (a menu, dropdown, or dialog) is allowed.
+    """
+    if not in_target_rect or not target_hwnd or not hit_hwnd:
+        return None
+    if hit_hwnd == target_hwnd or (target_pid and hit_pid == target_pid):
+        return None
+    title = (hit_title or "").strip() or "a window"
+    process = (hit_process or "").strip() or "unknown"
+    return f"covered by {title!r} ({process})"
+
+
+ELEMENT_HIT_WALK = 60
+
+
+def element_hit_reason(hit_chain: tuple, target_chain: tuple) -> str | None:
+    """`missed` reason when UIA-from-point does not reach the target element.
+
+    `hit_chain` and `target_chain` are ancestor ids from the element up, the element first.
+    A hit that is an ancestor of the target is allowed (a list that contains the row). Empty
+    chains cannot be judged and are not refused.
+    """
+    if not hit_chain or not target_chain:
+        return None
+    target_id, hit_id = target_chain[0], hit_chain[0]
+    if target_id in hit_chain or hit_id in target_chain:
+        return None
+    return "the point is not on the target element"

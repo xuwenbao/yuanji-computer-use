@@ -95,7 +95,7 @@ Every tool acts on the real machine; there is no dry run.
 | `run_goal` | the first tool for a desktop task: hand yuanji-computer-use the whole goal in one sentence; its own loop drives to the end, sends each action as a progress notification, and returns the answer, every action, the run folder, and the last screen |
 | `inspect_screen` | read the screen without acting: elements with numbers, roles, boxes in screen points, a `state_id`, and the marked screenshot |
 | `get_app_state` | bring an app forward when given, then read as `inspect_screen` |
-| `click`, `type_text`, `set_value`, `scroll` | act on an element of the latest state, or on a point |
+| `click`, `type_text`, `set_value`, `scroll` | act on an element of the latest state, or on a point. `click` may name `app` so the hit check uses that window |
 | `press_key`, `activate`, `frontmost_app` | one key, bring an app forward, the app in front |
 
 The server's instructions and the skill tell an agent to start every desktop task with `run_goal`

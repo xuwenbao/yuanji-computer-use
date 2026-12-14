@@ -11,8 +11,8 @@
 
 ## 3. Click-point verification
 
-- [ ] 3.1 Window-level always-on check; MCP `click(app=...)`; outside-rect points skip it
-- [ ] 3.2 Element-level log-only behind `CLICKER_ELEMENT_HIT`
+- [x] 3.1 Window-level always-on check; MCP `click(app=...)`; outside-rect points skip it
+- [x] 3.2 Element-level log-only behind `CLICKER_ELEMENT_HIT`
 
 ## 4. Esc stop
 

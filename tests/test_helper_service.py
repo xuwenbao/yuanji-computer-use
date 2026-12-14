@@ -181,6 +181,16 @@ def test_a_refused_app_is_forbidden(jev_home, fake_desk, tmp_path):
     assert fake_desk.calls == []
 
 
+def test_a_covered_click_is_missed(jev_home, fake_desk, tmp_path, monkeypatch):
+    def click(*args, **kwargs):
+        raise Missed("covered by 'Toast' (notify.exe)")
+
+    monkeypatch.setattr(fake_desk, "click_at", click)
+    error = failure(new_service(), approving(), "click", x=1.0, y=2.0)
+    assert error.kind == "missed"
+    assert "Toast" in error.message
+
+
 def test_an_elevated_target_is_forbidden(jev_home, fake_desk, tmp_path, monkeypatch):
     def click(*args, **kwargs):
         raise Forbidden("elevated_target: notepad.exe is higher integrity than yuanji-computer-use")

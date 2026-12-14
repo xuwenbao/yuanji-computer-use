@@ -91,7 +91,7 @@ class ActionPerformer:
     def open_item(self, item: Item, screen: Screen) -> str:
         """Open an item by double-clicking it. A single click only selects a file or a folder."""
         try:
-            desktop.click_at(screen.to_points(item), count=2)
+            desktop.click_at(screen.to_points(item), count=2, ref=screen.ax_refs.get(item.index))
         except Missed as e:
             return f"open refused: {item.text!r} was not opened, {e}"
         return f"opened {item.text!r}"
@@ -177,7 +177,7 @@ class ActionPerformer:
         popup = screen.covered.get(item.index)
         closed = f"{self.close_popup(popup)} then " if popup is not None else ""
         try:
-            desktop.click_at(screen.to_points(item))
+            desktop.click_at(screen.to_points(item), ref=ref)
         except Missed as e:
             return f"{closed}click refused: {item.text!r} was not clicked, {e}"
         # The mouse click is the action either way. Whether it took is the next capture's to say.
@@ -196,7 +196,7 @@ class ActionPerformer:
         popup = screen.covered.get(item.index)
         closed = f"{self.close_popup(popup)} then " if popup is not None else ""
         try:
-            desktop.click_at(screen.to_points(item), modifier="add")
+            desktop.click_at(screen.to_points(item), modifier="add", ref=ref)
         except Missed as e:
             return f"{closed}click refused: {item.text!r} was not clicked, {e}"
         return f"{closed}clicked {item.text!r} with add"
@@ -267,7 +267,7 @@ class ActionPerformer:
         if state is None or not state.present or not state.visible or state.enabled is False:
             return None
         try:
-            desktop.click_at((cx, cy))
+            desktop.click_at((cx, cy), ref=node.ref)
         except Missed as e:
             return f"press_offscreen refused: {node.label!r} was not clicked, {e}"
         return f"clicked {node.label!r} (off-screen control)"

@@ -13,6 +13,7 @@ from yuanji_computer_use.platforms.windows import KEYEVENTF_EXTENDEDKEY, KEYEVEN
 # Captured before the machine guard replaces it.
 _ELEMENT_TEXT = windows.WindowsDesktop.element_text
 _GUARD_INPUT = windows.WindowsDesktop._guard_input
+_ASSERT_CLICK = windows.WindowsDesktop._assert_click_point
 
 # ------------------------------------------------------------------ roles
 
@@ -457,3 +458,58 @@ def test_integrity_is_read_once_per_call(monkeypatch):
     WindowsDesktop._begin_input()
     WindowsDesktop._guard_input()
     assert seen == [9, 9]
+
+
+# ------------------------------------------------------------------ click-point verification
+
+
+def _restore_click_point(monkeypatch, *, target=1, target_pid=10, hit=1, hit_pid=10, rect=(0.0, 0.0, 200.0, 100.0), title="", process="notepad.exe"):
+    monkeypatch.setattr(windows.WindowsDesktop, "_assert_click_point", staticmethod(_ASSERT_CLICK))
+    monkeypatch.setattr(windows.WindowsDesktop, "_target_click_hwnd", staticmethod(lambda app: target))
+    monkeypatch.setattr(windows.WindowsDesktop, "_window_rect", staticmethod(lambda hwnd: rect if hwnd else None))
+    monkeypatch.setattr(windows.WindowsDesktop, "_window_from_point", staticmethod(lambda point: hit))
+    monkeypatch.setattr(windows.WindowsDesktop, "_window_pid", staticmethod(lambda hwnd: target_pid if hwnd == target else hit_pid))
+    monkeypatch.setattr(windows.WindowsDesktop, "_window_title", staticmethod(lambda hwnd: title))
+    monkeypatch.setattr(windows.WindowsDesktop, "_process_name", staticmethod(lambda pid: process))
+    monkeypatch.setattr(windows.WindowsDesktop, "_element_from_point", staticmethod(lambda point: None))
+    monkeypatch.setattr(windows.WindowsDesktop, "_element_chain", staticmethod(lambda element, limit=60: ()))
+
+
+def test_a_click_on_the_target_window_is_allowed(monkeypatch):
+    _restore_click_point(monkeypatch)
+    WindowsDesktop._assert_click_point((10.0, 10.0))
+
+
+def test_a_click_on_a_same_process_menu_is_allowed(monkeypatch):
+    _restore_click_point(monkeypatch, hit=99, hit_pid=10)
+    WindowsDesktop._assert_click_point((10.0, 10.0))
+
+
+def test_a_covered_window_is_missed(monkeypatch):
+    _restore_click_point(monkeypatch, hit=2, hit_pid=20, title="Other", process="other.exe")
+    with pytest.raises(Missed, match="covered by"):
+        WindowsDesktop._assert_click_point((10.0, 10.0))
+
+
+def test_a_click_outside_the_target_rect_is_not_a_window_miss(monkeypatch):
+    _restore_click_point(monkeypatch, hit=2, hit_pid=20, title="Taskbar", process="explorer.exe")
+    WindowsDesktop._assert_click_point((10.0, 500.0))  # rect is 200x100, so y=500 is outside
+
+
+def test_element_hit_logs_when_the_point_misses(monkeypatch, capsys):
+    _restore_click_point(monkeypatch)
+    monkeypatch.setattr(windows.WindowsDesktop, "_element_chain", staticmethod(lambda element, limit=60: (element,)))
+    monkeypatch.setattr(windows.WindowsDesktop, "_element_from_point", staticmethod(lambda point: "hit"))
+    WindowsDesktop._element_hit_notes.clear()
+    WindowsDesktop._assert_click_point((10.0, 10.0), ref="target")
+    assert WindowsDesktop._element_hit_notes == ["the point is not on the target element"]
+    assert "element hit miss" in capsys.readouterr().out
+
+
+def test_element_hit_on_refuses(monkeypatch):
+    _restore_click_point(monkeypatch)
+    monkeypatch.setenv("CLICKER_ELEMENT_HIT", "on")
+    monkeypatch.setattr(windows.WindowsDesktop, "_element_chain", staticmethod(lambda element, limit=60: (element,)))
+    monkeypatch.setattr(windows.WindowsDesktop, "_element_from_point", staticmethod(lambda point: "hit"))
+    with pytest.raises(Missed, match="not on the target element"):
+        WindowsDesktop._assert_click_point((10.0, 10.0), ref="target")

@@ -274,6 +274,7 @@ class Service:
         y: float | None = None,
         button: str = "left",
         count: int = 1,
+        app: str = "",
     ) -> dict:
         if button not in ("left", "right") or count not in (1, 2):
             raise ToolFailure("invalid_arguments", "button is left or right, and count is 1 or 2")
@@ -290,7 +291,7 @@ class Service:
         else:
             raise ToolFailure("invalid_arguments", "give an element with its state_id, or x and y")
         try:
-            desktop.click_at(point, button=button, count=count)
+            desktop.click_at(point, button=button, count=count, app=app or None)
         except Missed as e:
             raise ToolFailure("missed", str(e)) from None
         return self._acted(f"{button} click x{count} at {point}")

@@ -206,11 +206,13 @@ class Front:
             y: float | None = None,
             button: Literal["left", "right"] = "left",
             count: int = 1,
+            app: str = "",
         ) -> list[TextContent | ImageContent]:
             """Click an element of the latest state (through the accessibility tree when it came from it),
-            or the point x, y in screen points. count 2 double-clicks. A refused app is forbidden; there
+            or the point x, y in screen points. count 2 double-clicks. `app` names the window the click
+            should hit when it is not the one in front. A refused app is forbidden; there
             is no confirmation prompt."""
-            args = {"state_id": state_id, "element": element, "x": x, "y": y, "button": button, "count": count}
+            args = {"state_id": state_id, "element": element, "x": x, "y": y, "button": button, "count": count, "app": app}
             return await local.call("click", args)
 
         @server.tool(output_schema=None)

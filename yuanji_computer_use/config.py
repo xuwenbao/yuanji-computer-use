@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     # qwen 的输入。collage 是编号拼图。window 是带编号框的窗口图。
     icon_layout: Literal["collage", "window"] = "collage"
     max_options: int = Field(255, ge=1, le=255)  # 交给分类器的选项上限。TypeSafe Choice 最多 255 个
+    # 点击前用 UIA 从该点取元素、向上走父节点，核对是不是点到了目标控件。log 只记不拦，on 拦，off 关掉。
+    element_hit: Literal["off", "log", "on"] = "log"
     min_confidence: float = Field(0.5, ge=0, le=1)  # 分类器置信度低于这个就停。--min-confidence 优先
     steps: int = Field(100, ge=1)  # 一轮最多走多少步。--steps 优先
     delay: float = Field(2.0, ge=0)  # 每一步做完后等待的秒数。--delay 优先
@@ -91,7 +93,7 @@ class Settings(BaseSettings):
     waa_image_digest: str | None = Field(None, validation_alias="WAA_IMAGE_DIGEST")  # 基础镜像摘要。写入 run.json
     openai_api_key: str | None = Field(None, validation_alias="OPENAI_API_KEY")  # 官方 OpenAI 端点的密钥。别的端点不读它
 
-    @field_validator("writer_api", "icon_captioner", "icon_layout", mode="before")
+    @field_validator("writer_api", "icon_captioner", "icon_layout", "element_hit", mode="before")
     @classmethod
     def _lower_choice(cls, value: object) -> object:
         if isinstance(value, str):

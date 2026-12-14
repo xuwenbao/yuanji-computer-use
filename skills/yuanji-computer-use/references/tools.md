@@ -16,7 +16,7 @@
 |---|---|---|
 | `inspect_screen` | 可选 `goal` | 只读屏：元素编号、角色、屏幕坐标、`state_id`、带标记的截图 |
 | `get_app_state` | 可选 `app`（如 `notepad.exe`，或 `Google Chrome`） | 把应用带到前台，再按 `inspect_screen` 读屏 |
-| `click` | 可选 `state_id`、`element`，或 `x`、`y`；`button` 为 `left` 或 `right`；`count`（2 为双击） | 点一个元素，或点一个屏幕坐标 |
+| `click` | 可选 `state_id`、`element`，或 `x`、`y`；`button` 为 `left` 或 `right`；`count`（2 为双击）；可选 `app`（要点的窗口，不是前台时用） | 点一个元素，或点一个屏幕坐标 |
 | `type_text` | `text`；可选 `state_id`、`element` | 输入文字；给了元素就先点它 |
 | `set_value` | `state_id`、`element`、`value` | 直接替换无障碍元素的值，不逐键输入 |
 | `press_key` | `key`；可选 `command`（按住 Ctrl） | 按一个键 |

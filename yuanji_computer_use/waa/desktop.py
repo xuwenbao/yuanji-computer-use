@@ -367,7 +367,15 @@ class WAADesktop:
     def accessibility_trusted(self) -> bool:
         return True
 
-    def click_at(self, point: tuple[float, float], button: str = "left", count: int = 1, modifier: str | None = None) -> None:
+    def click_at(
+        self,
+        point: tuple[float, float],
+        button: str = "left",
+        count: int = 1,
+        modifier: str | None = None,
+        app: str | None = None,
+        ref: object | None = None,
+    ) -> None:
         x, y = round(point[0]), round(point[1])
         key = {"add": "ctrl", "range": "shift"}.get(modifier or "")
         if modifier and key is None:

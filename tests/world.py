@@ -302,7 +302,15 @@ class World:
 
     # ----- the machine ---------------------------------------------------------------------
 
-    def click_at(self, point: tuple[float, float], button: str = "left", count: int = 1, modifier: str | None = None) -> None:
+    def click_at(
+        self,
+        point: tuple[float, float],
+        button: str = "left",
+        count: int = 1,
+        modifier: str | None = None,
+        app: str | None = None,
+        ref: object | None = None,
+    ) -> None:
         """A synthetic click, in screen points: find the cell it lands on and press that item.
 
         A page with a `covered_by` overlay takes every mouse click itself, wherever it was aimed:

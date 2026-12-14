@@ -21,6 +21,7 @@ import time
 import webbrowser
 from contextlib import suppress
 from pathlib import Path
+from typing import ClassVar
 
 import psutil
 import pywintypes
@@ -39,7 +40,14 @@ from .uia_roles import Roles
 from .wheel import LINES_PER_NOTCH as LINES_PER_NOTCH
 from .wheel import WHEEL_DELTA as WHEEL_DELTA
 from .wheel import Wheel
-from .win_safety import integrity_reason, secure_desktop_reason
+from .win_safety import (
+    ELEMENT_HIT_WALK,
+    element_hit_reason,
+    integrity_reason,
+    point_in_rect,
+    secure_desktop_reason,
+    window_hit_reason,
+)
 
 with suppress(AttributeError, OSError):  # pre-8.1 Windows without shcore, or awareness set by the host process
     ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE
@@ -160,6 +168,7 @@ class WindowsDesktop:
     """The Windows desktop: input, windows, capture, and accessibility."""
 
     _integrity_cache: tuple[int, str | None] | None = None
+    _element_hit_notes: ClassVar[list[str]] = []
 
     @staticmethod
     def exe_stem(name: str) -> str:
@@ -411,6 +420,98 @@ class WindowsDesktop:
         return WindowsDesktop.display_name(WindowsDesktop._process_name(pid)), pid
 
     @staticmethod
+    def _target_click_hwnd(app: str | None) -> int:
+        """The window a click is aimed at: `app`'s top window, or the foreground one."""
+        if app:
+            hwnd = WindowsDesktop._find_window(app)
+            return int(hwnd or 0)
+        return int(win32gui.GetForegroundWindow() or 0)
+
+    @staticmethod
+    def _window_title(hwnd: int) -> str:
+        if not hwnd:
+            return ""
+        try:
+            return win32gui.GetWindowText(hwnd) or ""
+        except pywintypes.error:
+            return ""
+
+    @staticmethod
+    def _element_from_point(point: tuple[float, float]):
+        try:
+            return auto.ControlFromPoint(round(point[0]), round(point[1]))
+        except Exception:
+            return None
+
+    @staticmethod
+    def _element_parent(element):
+        try:
+            return element.GetParentControl()
+        except Exception:
+            return None
+
+    @staticmethod
+    def _element_id(element) -> tuple | None:
+        try:
+            ident = element.GetRuntimeId()
+        except Exception:
+            return None
+        if not ident:
+            return None
+        return tuple(ident)
+
+    @staticmethod
+    def _element_chain(element, limit: int = ELEMENT_HIT_WALK) -> tuple:
+        chain: list[tuple] = []
+        seen: set[tuple] = set()
+        current = element
+        for _ in range(limit):
+            if current is None:
+                break
+            ident = WindowsDesktop._element_id(current)
+            if ident is None or ident in seen:
+                break
+            seen.add(ident)
+            chain.append(ident)
+            current = WindowsDesktop._element_parent(current)
+        return tuple(chain)
+
+    @staticmethod
+    def _assert_click_point(point: tuple[float, float], app: str | None = None, ref=None) -> None:
+        """Refuse a click that would land on another process's window, or (when enabled) the wrong element."""
+        from ..config import Config
+
+        target_hwnd = WindowsDesktop._target_click_hwnd(app)
+        target_pid = WindowsDesktop._window_pid(target_hwnd) if target_hwnd else 0
+        rect = WindowsDesktop._window_rect(target_hwnd) if target_hwnd else None
+        in_rect = bool(rect) and point_in_rect(point, rect)
+        hit_hwnd = WindowsDesktop._window_from_point(point)
+        hit_pid = WindowsDesktop._window_pid(hit_hwnd) if hit_hwnd else 0
+        reason = window_hit_reason(
+            in_target_rect=in_rect,
+            target_hwnd=target_hwnd,
+            target_pid=target_pid,
+            hit_hwnd=hit_hwnd,
+            hit_pid=hit_pid,
+            hit_title=WindowsDesktop._window_title(hit_hwnd),
+            hit_process=WindowsDesktop._process_name(hit_pid),
+        )
+        if reason:
+            raise Missed(reason)
+        if ref is None:
+            return
+        mode = Config.settings().element_hit
+        if mode == "off":
+            return
+        miss = element_hit_reason(WindowsDesktop._element_chain(WindowsDesktop._element_from_point(point)), WindowsDesktop._element_chain(ref))
+        if not miss:
+            return
+        if mode == "on":
+            raise Missed(miss)
+        WindowsDesktop._element_hit_notes.append(miss)
+        print(f"element hit miss: {miss}", flush=True)
+
+    @staticmethod
     def _cursor_after_move() -> tuple[float, float] | None:
         """Where the cursor is, or None when Windows refuses the read.
 
@@ -443,7 +544,14 @@ class WindowsDesktop:
         time.sleep(EVENT_GAP)
 
     @staticmethod
-    def click_at(point: tuple[float, float], button: str = "left", count: int = 1, modifier: str | None = None) -> None:
+    def click_at(
+        point: tuple[float, float],
+        button: str = "left",
+        count: int = 1,
+        modifier: str | None = None,
+        app: str | None = None,
+        ref: object | None = None,
+    ) -> None:
         """Move, read back where the cursor landed, then press and release there.
 
         A cursor that did not reach the target (another desktop has the input, or the point is off
@@ -451,9 +559,11 @@ class WindowsDesktop:
         Windows refuses the read, the check is skipped and the button is pressed at the point the
         move was sent to. `button` is left or right, `count` is 2 for a double-click, and `modifier`
         is `add` (Control) or `range` (Shift), held around the click and released even when the click
-        fails. Integrity of the window under the point is checked first.
+        fails. Integrity of the window under the point is checked first. `app` names the window the
+        click should hit; `ref` is an accessibility element for the optional element-level check.
         """
         WindowsDesktop._begin_input()
+        WindowsDesktop._assert_click_point(point, app=app, ref=ref)
         WindowsDesktop._guard_input(point)
         target = (round(point[0]), round(point[1]))
         WindowsDesktop._move(target)

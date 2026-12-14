@@ -57,9 +57,11 @@ class GuardedDesktop:
             time.sleep(min(0.1, left))
 
     # input
-    def click_at(self, point, button: str = "left", count: int = 1, modifier: str | None = None) -> None:
+    def click_at(
+        self, point, button: str = "left", count: int = 1, modifier: str | None = None, app: str | None = None, ref=None
+    ) -> None:
         self._at(point)
-        self._inner.click_at(point, button=button, count=count, modifier=modifier)
+        self._inner.click_at(point, button=button, count=count, modifier=modifier, app=app, ref=ref)
 
     def drag(self, start, end) -> None:
         self._at(start)

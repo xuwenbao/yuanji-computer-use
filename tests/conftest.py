@@ -145,6 +145,7 @@ def no_real_machine(monkeypatch):
         "_window_from_point",
         "_input_desktop_name",
         "_process_integrity",
+        "_element_from_point",
         "screenshot",
         "activate",
         "open_url",
@@ -178,6 +179,7 @@ def no_real_machine(monkeypatch):
     # Integrity and click-target checks talk to Win32; tests of input events patch the send path
     # and need these to stay quiet, the way the pointer reads as mid-screen.
     monkeypatch.setattr(windows.WindowsDesktop, "_guard_input", staticmethod(lambda point=None: None))
+    monkeypatch.setattr(windows.WindowsDesktop, "_assert_click_point", staticmethod(lambda *args, **kwargs: None))
 
     # The browser backend: no Chrome and no process of any kind, nothing over CDP, and no
     # connection except to a server on this machine that the test started itself.

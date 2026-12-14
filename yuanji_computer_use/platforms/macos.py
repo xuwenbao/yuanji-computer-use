@@ -149,7 +149,14 @@ class MacDesktop:
             MacDesktop._post(event(False))
 
     @staticmethod
-    def click_at(point: tuple[float, float], button: str = "left", count: int = 1, modifier: str | None = None) -> None:
+    def click_at(
+        point: tuple[float, float],
+        button: str = "left",
+        count: int = 1,
+        modifier: str | None = None,
+        app: str | None = None,
+        ref: object | None = None,
+    ) -> None:
         """Click `point`. `button` is left or right, `count` is 2 for a double-click, and `modifier` is
         `add` (Command, the Mac equivalent of Control-click) or `range` (Shift).
 
