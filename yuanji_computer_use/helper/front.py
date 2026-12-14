@@ -23,7 +23,7 @@ from typing import Literal
 import psutil
 from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
-from mcp.types import ImageContent, TextContent
+from mcp.types import ImageContent, TextContent, ToolAnnotations
 
 from .. import config
 from . import home
@@ -32,6 +32,7 @@ from .approvals import Gate
 _STEPS = config.Settings.model_fields["steps"].default
 _HANDOFFS = config.Settings.model_fields["handoffs"].default
 _MIN_CONFIDENCE = config.Settings.model_fields["min_confidence"].default
+_WAIT_FOR_TIMEOUT = config.Settings.model_fields["wait_for_timeout"].default
 
 INSTRUCTIONS = """\
 yuanji-computer-use drives this Windows computer's real screen, mouse, and keyboard. It is a tool: it does what
@@ -43,15 +44,17 @@ runs its own cheap step loop to the end, and returns its answer, whether the goa
 every action it took, its run folder, and the last screen. A run usually takes one to three
 minutes and reports each action as progress while it runs, so wait for it and do not cancel it.
 Put everything yuanji-computer-use cannot see on the screen into the goal, such as the facts a reply must carry
-and the exact words to type, in quotes. Use inspect_screen to look without acting.
+and the exact words to type, in quotes. Use inspect_screen to look without acting. Use wait_for
+instead of polling inspect_screen after a click or launch: it waits until a window or control
+appears (or for a fixed duration) and then returns a fresh screen.
 
-The primitives (get_app_state, click, type_text, set_value, press_key, scroll, activate,
+The primitives (get_app_state, wait_for, click, type_text, set_value, press_key, scroll, activate,
 frontmost_app) are for after run_goal has returned without reaching the goal: read its outcome,
 answer, and last screen, then finish the remaining steps yourself, or call run_goal again with a
-goal rewritten from what it reported. Element numbers come from the latest get_app_state or
-inspect_screen and hold only for its state_id; any input makes it stale, so look again before the
-next element action. Coordinates are screen points. You are responsible for every primitive action
-you send.
+goal rewritten from what it reported. Element numbers come from the latest get_app_state,
+inspect_screen, or wait_for and hold only for its state_id; any input makes it stale, so look again
+before the next element action. Coordinates are screen points. You are responsible for every
+primitive action you send.
 
 Terminals, shells, Settings, UAC, the lock screen, yuanji-computer-use itself, and the agent calling these tools
 are never driven, and that comes back as forbidden. IDEs may only be clicked. Every other app is
@@ -185,7 +188,7 @@ class Front:
                 "run_goal", {"goal": goal, "steps": steps, "handoffs": handoffs, "min_confidence": min_confidence}, ctx
             )
 
-        @server.tool(output_schema=None)
+        @server.tool(output_schema=None, annotations=ToolAnnotations(readOnlyHint=True))
         async def inspect_screen(goal: str = "") -> list[TextContent | ImageContent]:
             """Read the screen without acting: the app in front, its URL and focused field, every element
             with its number, role, and box in screen points, a state_id, and the screen with the elements marked."""
@@ -197,6 +200,29 @@ class Front:
             Google Chrome) when given, then read the screen as inspect_screen does. A refused app is
             forbidden, and yuanji-computer-use does not ask to confirm it."""
             return await local.call("get_app_state", {"app": app})
+
+        @server.tool(output_schema=None, annotations=ToolAnnotations(readOnlyHint=True))
+        async def wait_for(
+            window_title: str = "",
+            app: str = "",
+            text: str = "",
+            role: str = "",
+            timeout: float = _WAIT_FOR_TIMEOUT,
+        ) -> list[TextContent | ImageContent]:
+            """Wait until a window or a control appears, then read the screen as inspect_screen does.
+
+            window_title is a case-insensitive substring of a visible window's title. app is an
+            executable (notepad.exe) or a browser's name (Google Chrome). text matches a control's
+            visible name or value; role optionally restricts it (button, field, or AXButton). With
+            no condition, wait timeout seconds. Timeout defaults to 10 seconds and is capped at 60.
+            While waiting, only windows and the accessibility tree are polled; OCR runs at most once
+            if a text condition misses the tree. On timeout the same screen is returned with
+            matched false, not an error. Cancelling the call stops the wait. No input is sent.
+            """
+            return await local.call(
+                "wait_for",
+                {"window_title": window_title, "app": app, "text": text, "role": role, "timeout": timeout},
+            )
 
         @server.tool(output_schema=None)
         async def click(
@@ -241,7 +267,7 @@ class Front:
             """Bring an app's window to the front. A refused app is forbidden; yuanji-computer-use does not ask to confirm it."""
             return await local.call("activate", {"app": app})
 
-        @server.tool(output_schema=None)
+        @server.tool(output_schema=None, annotations=ToolAnnotations(readOnlyHint=True))
         async def frontmost_app() -> list[TextContent | ImageContent]:
             """The app in front and its process id."""
             return await local.call("frontmost_app", {})

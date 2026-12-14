@@ -41,13 +41,25 @@ class FakeDesktop:
         self.front = front
         self.calls: list[tuple] = []
         self.corner = False
+        self.windows: list[tuple[str, str, str]] = []
+        self.ax_nodes: list = []
+        self.ax_hidden: list = []
 
     def frontmost_app_and_pid(self):
         return self.front, 42
 
+    def list_windows(self):
+        return list(self.windows)
+
+    def actionable_elements(self, pid, display_w_pt, display_h_pt):
+        return list(self.ax_nodes), list(self.ax_hidden), False
+
     def check_abort(self):
         if self.corner:
             raise Abort("mouse in top-left corner")
+
+    def sleep_watching(self, seconds):
+        self.check_abort()
 
     def abort_hint(self):
         return "the corner"

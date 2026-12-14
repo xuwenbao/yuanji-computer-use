@@ -131,7 +131,17 @@ def no_real_machine(monkeypatch):
 
         return call
 
-    for name in ("_post", "osascript", "screenshot", "open_path", "list_windows", "launch_app", "element_state", "element_text"):
+    for name in (
+        "_post",
+        "osascript",
+        "screenshot",
+        "open_path",
+        "list_windows",
+        "launch_app",
+        "actionable_elements",
+        "element_state",
+        "element_text",
+    ):
         monkeypatch.setattr(macos.MacDesktop, name, staticmethod(refuse(f"macos.{name}")))
     monkeypatch.setattr(macos.MacDesktop, "mouse_location", staticmethod(lambda: (500.0, 500.0)))
     if REAL_ACCESSIBILITY:
@@ -155,6 +165,8 @@ def no_real_machine(monkeypatch):
         "element_frame",
         "element_text",
         "owned_popup_bounds",
+        "list_windows",
+        "actionable_elements",
     ):
         monkeypatch.setattr(windows.WindowsDesktop, name, staticmethod(refuse(f"windows.{name}")))
     for name in (
@@ -200,6 +212,7 @@ def no_real_machine(monkeypatch):
     monkeypatch.setattr(parse_caption.Captioner, "load_model", staticmethod(refuse_model("the icon captioner")))
     monkeypatch.setattr(parse_name_icons, "load_model", refuse_model("the Qwen icon namer"))
     monkeypatch.setattr(parse_ocr.Ocr, "_engine", staticmethod(refuse_model("the OCR engine")))
+
 
 @pytest.fixture
 def fake_models(monkeypatch):

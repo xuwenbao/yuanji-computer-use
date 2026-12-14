@@ -95,13 +95,14 @@ Every tool acts on the real machine; there is no dry run.
 | `run_goal` | the first tool for a desktop task: hand yuanji-computer-use the whole goal in one sentence; its own loop drives to the end, sends each action as a progress notification, and returns the answer, every action, the run folder, and the last screen |
 | `inspect_screen` | read the screen without acting: elements with numbers, roles, boxes in screen points, a `state_id`, and the marked screenshot |
 | `get_app_state` | bring an app forward when given, then read as `inspect_screen` |
+| `wait_for` | wait until a window (title substring and/or app) or a control (visible text, optional role) appears, or for a fixed duration when no condition is given; then read as `inspect_screen`. Polls windows and the accessibility tree; OCR at most once if a text condition misses the tree. Timeout defaults to 10 seconds, capped at 60. Timeout returns `matched: false` and a fresh screen, not an error. Read-only: no input |
 | `click`, `type_text`, `set_value`, `scroll` | act on an element of the latest state, or on a point |
 | `press_key`, `activate`, `frontmost_app` | one key, bring an app forward, the app in front |
 
 The server's instructions and the skill tell an agent to start every desktop task with `run_goal`
 and to use the primitives only after a run returns without reaching its goal.
 
-An element number holds only for the `state_id` it came with; any input makes that state stale,
+An element number holds only for the `state_id` it came with (`inspect_screen`, `get_app_state`, or `wait_for`); any input makes that state stale,
 and an element action on a stale state fails as `stale_state` without input. One call runs at a
 time. A second call in the same process, or a call in another `clicker mcp` while this one holds the
 desktop, fails as `busy` and is not queued. Failures come back as tool errors that start with

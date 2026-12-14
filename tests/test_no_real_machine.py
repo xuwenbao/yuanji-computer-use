@@ -25,6 +25,8 @@ from yuanji_computer_use.platforms import macos, windows
         lambda: macos.MacDesktop.activate("Finder"),
         lambda: macos.MacDesktop.screenshot(),
         lambda: macos.MacDesktop.element_state(object()),
+        lambda: macos.MacDesktop.list_windows(),
+        lambda: macos.MacDesktop.actionable_elements(1, 800.0, 600.0),
     ],
 )
 def test_an_unpatched_call_refuses_instead_of_reaching_the_machine(touch):
@@ -56,6 +58,8 @@ def test_the_pointer_reads_as_mid_screen_so_no_test_aborts_by_chance():
         lambda: windows.WindowsDesktop.ax_operate(object(), "toggle"),
         lambda: windows.WindowsDesktop.element_state(object()),
         lambda: windows.WindowsDesktop.element_frame(object()),
+        lambda: windows.WindowsDesktop.list_windows(),
+        lambda: windows.WindowsDesktop.actionable_elements(1, 800.0, 600.0),
     ],
 )
 def test_an_unpatched_windows_call_refuses_instead_of_reaching_the_machine(touch):

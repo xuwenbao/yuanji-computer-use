@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     min_confidence: float = Field(0.5, ge=0, le=1)  # 分类器置信度低于这个就停。--min-confidence 优先
     steps: int = Field(100, ge=1)  # 一轮最多走多少步。--steps 优先
     delay: float = Field(2.0, ge=0)  # 每一步做完后等待的秒数。--delay 优先
+    wait_for_timeout: float = Field(10.0, ge=0)  # wait_for 默认等多少秒。调用方传入的 timeout 覆盖它
+    wait_for_timeout_cap: float = Field(60.0, gt=0)  # wait_for 超时上限。更大的值被截到这里
+    wait_for_poll: float = Field(0.2, gt=0)  # wait_for 两次廉价检查之间的间隔秒数
+    wait_for_ocr: bool = True  # 文本条件在无障碍树没命中时，是否允许再做一次 OCR
     handoffs: int = Field(10, ge=0)  # 写手把停住的运行交回分类器的次数。0 表示每次停下都是终点。--handoffs 优先
 
     browser: str = "Google Chrome"  # 用来干活的浏览器

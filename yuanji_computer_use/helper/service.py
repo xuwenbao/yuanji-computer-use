@@ -5,9 +5,9 @@ another `clicker mcp` is refused too. A call that finds either one taken is refu
 queued. Every call drives the desktop through a `GuardedDesktop`, so the gate sees each input, and
 a cancel ends it at the next abort check.
 
-Element numbers come from the latest look (`inspect_screen` or `get_app_state`) and hold only for
-it: a call naming another `state_id` is refused as `stale_state`, and any input makes the look stale,
-since the screen it read may have changed.
+Element numbers come from the latest look (`inspect_screen`, `get_app_state`, or `wait_for`) and hold
+only for it: a call naming another `state_id` is refused as `stale_state`, and any input makes the look
+stale, since the screen it read may have changed.
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ from ..runner import RunConfig, Runner
 from . import home
 from .approvals import Denied, Gate
 from .guard import GuardedDesktop
+from .wait import run_wait
 
 _STEPS = config.Settings.model_fields["steps"].default
 _HANDOFFS = config.Settings.model_fields["handoffs"].default
@@ -104,6 +105,7 @@ class Service:
         "run_goal",
         "inspect_screen",
         "get_app_state",
+        "wait_for",
         "click",
         "type_text",
         "set_value",
@@ -249,6 +251,49 @@ class Service:
         if app and not desktop.activate(app):
             raise ToolFailure("not_found", f"no window of {app!r} could be brought to the front")
         return self._see("")
+
+    def _wait_for(
+        self,
+        caller: Caller,
+        window_title: str = "",
+        app: str = "",
+        text: str = "",
+        role: str = "",
+        timeout: float | None = None,
+    ) -> dict:
+        """Wait until a window or control appears, or for `timeout` seconds when no condition is given.
+
+        Polls windows and the accessibility tree. A text wait may OCR once if the tree misses. The
+        return is a fresh inspect, with `matched` and `match`, so element ids are valid.
+        """
+        tuned = config.Config.settings()
+        if timeout is None:
+            timeout = tuned.wait_for_timeout
+        try:
+            timeout = float(timeout)
+        except (TypeError, ValueError):
+            raise ToolFailure("invalid_arguments", "timeout must be a number of seconds, zero or more") from None
+        if timeout < 0 or timeout != timeout:  # NaN
+            raise ToolFailure("invalid_arguments", "timeout must be a number of seconds, zero or more")
+        timeout = min(timeout, tuned.wait_for_timeout_cap)
+        hit, waited = run_wait(
+            window_title=window_title,
+            app=app,
+            text=text,
+            role=role,
+            timeout=timeout,
+            poll=tuned.wait_for_poll,
+            allow_ocr=tuned.wait_for_ocr,
+            min_ocr_confidence=tuned.min_ocr_confidence,
+        )
+        out = self._see("")
+        out["data"] = {
+            "matched": hit is not None,
+            "waited": round(waited, 3),
+            "match": None if hit is None else hit.as_dict(),
+            **out["data"],
+        }
+        return out
 
     def _element(self, state_id: str, element: int) -> tuple[Screen, Item]:
         look = self._look
