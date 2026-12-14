@@ -384,10 +384,14 @@ class MacDesktop:
         return True
 
     @staticmethod
-    def screenshot() -> Image.Image:
+    def screenshot(app: str | None = None, window_only: bool = False) -> Image.Image:
         path = Path(tempfile.mkdtemp()) / "screen.png"
         subprocess.run(["screencapture", "-x", "-D", "1", str(path)], check=True, capture_output=True)
         return Image.open(path).convert("RGB")
+
+    @staticmethod
+    def capture_info() -> dict | None:
+        return None
 
     @staticmethod
     def display_scale(image: Image.Image) -> float:

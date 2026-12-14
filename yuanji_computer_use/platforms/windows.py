@@ -49,6 +49,16 @@ from .uia_roles import Roles
 from .wheel import LINES_PER_NOTCH as LINES_PER_NOTCH
 from .wheel import WHEEL_DELTA as WHEEL_DELTA
 from .wheel import Wheel
+from .win_capture import (
+    capture_record,
+    compose_on_canvas,
+    crop_box,
+    effective_mode,
+    is_black_frame,
+    pick_capture_path,
+    printwindow_accepted,
+    rect_unchanged,
+)
 from .win_safety import (
     ELEMENT_HIT_WALK,
     element_hit_reason,
@@ -184,6 +194,7 @@ class WindowsDesktop:
     _stop_proc: ClassVar[subprocess.Popen | None] = None
     _stop_warning: ClassVar[str | None] = None
     _stop_handles: ClassVar[tuple | None] = None
+    _last_capture: ClassVar[dict | None] = None
 
     @staticmethod
     def exe_stem(name: str) -> str:
@@ -901,7 +912,11 @@ class WindowsDesktop:
 
     @staticmethod
     def frontmost_pid() -> int:
-        return WindowsDesktop._window_pid(win32gui.GetForegroundWindow())
+        return WindowsDesktop._window_pid(WindowsDesktop._foreground_hwnd())
+
+    @staticmethod
+    def _foreground_hwnd() -> int:
+        return int(win32gui.GetForegroundWindow() or 0)
 
     @staticmethod
     def _find_window(app: str) -> int | None:
@@ -1071,6 +1086,22 @@ class WindowsDesktop:
             return 0
 
     @staticmethod
+    def _owned_popups(owner: int) -> list[int]:
+        """Visible top-level windows owned by `owner` (menus, dropdowns)."""
+        found: list[int] = []
+
+        def visit(hwnd, _):
+            try:
+                if win32gui.GetWindow(hwnd, win32con.GW_OWNER) == owner and win32gui.IsWindowVisible(hwnd):
+                    found.append(int(hwnd))
+            except pywintypes.error:
+                pass
+            return True
+
+        win32gui.EnumWindows(visit, None)
+        return found
+
+    @staticmethod
     def _popup_hwnds(pid: int | None) -> list[int]:
         """Owned top-level windows of the foreground window, plus the focused control's own root.
 
@@ -1126,9 +1157,143 @@ class WindowsDesktop:
         return False
 
     @staticmethod
-    def screenshot() -> Image.Image:
-        """The primary monitor, the one macOS calls the main display."""
+    def _grab_screen() -> Image.Image:
         return ImageGrab.grab().convert("RGB")
+
+    @staticmethod
+    def capture_info() -> dict | None:
+        return WindowsDesktop._last_capture
+
+    @staticmethod
+    def _dwm_bounds(hwnd: int) -> tuple[float, float, float, float] | None:
+        """The DWM extended frame as x, y, w, h, or None when DWM will not say."""
+        if not hwnd:
+            return None
+        rect = ctypes.wintypes.RECT()
+        dwmapi = ctypes.WinDLL("dwmapi", use_last_error=True)
+        dwmapi.DwmGetWindowAttribute.argtypes = (
+            ctypes.c_void_p,
+            ctypes.c_uint32,
+            ctypes.c_void_p,
+            ctypes.c_uint32,
+        )
+        dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
+        if dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(rect), ctypes.sizeof(rect)):  # DWMWA_EXTENDED_FRAME_BOUNDS
+            return None
+        w, h = float(rect.right - rect.left), float(rect.bottom - rect.top)
+        if w <= 0 or h <= 0:
+            return None
+        return float(rect.left), float(rect.top), w, h
+
+    @staticmethod
+    def _print_window(hwnd: int) -> Image.Image | None:
+        """The window as PrintWindow(PW_RENDERFULLCONTENT) sees it, or None when that fails."""
+        import win32ui
+
+        rect = WindowsDesktop._dwm_bounds(hwnd) or WindowsDesktop._window_rect(hwnd)
+        if rect is None:
+            return None
+        width, height = max(1, round(rect[2])), max(1, round(rect[3]))
+        hwnd_dc = win32gui.GetWindowDC(hwnd)
+        src = win32ui.CreateDCFromHandle(hwnd_dc)
+        mem = src.CreateCompatibleDC()
+        bitmap = win32ui.CreateBitmap()
+        bitmap.CreateCompatibleBitmap(src, width, height)
+        mem.SelectObject(bitmap)
+        try:
+            user32 = WindowsDesktop._user32()
+            user32.PrintWindow.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint)
+            user32.PrintWindow.restype = ctypes.c_int
+            ok = user32.PrintWindow(hwnd, mem.GetSafeHdc(), 2)  # PW_RENDERFULLCONTENT
+            if not ok:
+                return None
+            info = bitmap.GetInfo()
+            bits = bitmap.GetBitmapBits(True)
+            return Image.frombuffer("RGB", (info["bmWidth"], info["bmHeight"]), bits, "raw", "BGRX", 0, 1).copy()
+        except Exception:
+            return None
+        finally:
+            win32gui.DeleteObject(bitmap.GetHandle())
+            mem.DeleteDC()
+            src.DeleteDC()
+            win32gui.ReleaseDC(hwnd, hwnd_dc)
+
+    @staticmethod
+    def _window_unobscured(hwnd: int) -> bool:
+        rect = WindowsDesktop._window_rect(hwnd) or WindowsDesktop._dwm_bounds(hwnd)
+        if not rect:
+            return False
+        hit = WindowsDesktop._window_from_point((rect[0] + rect[2] / 2, rect[1] + rect[3] / 2))
+        return bool(hit) and (hit == hwnd or WindowsDesktop._window_pid(hit) == WindowsDesktop._window_pid(hwnd))
+
+    @staticmethod
+    def screenshot(app: str | None = None, window_only: bool = False) -> Image.Image:
+        """The primary monitor, or a window composited onto a primary-sized canvas.
+
+        `app` names a window to capture without activating it. `window_only` forces the window path
+        even when `CLICKER_CAPTURE` is `screen`.
+        """
+        from ..config import Config
+
+        screen = WindowsDesktop._grab_screen()
+        info = capture_record("screen", False, False)
+        mode = effective_mode(Config.settings().capture, app, window_only)
+        path = pick_capture_path(mode, False, False)
+        hwnd = 0
+        if path != "screen":
+            if app:
+                found = WindowsDesktop._find_window(app)
+                hwnd = int(found or 0)
+            else:
+                hwnd = WindowsDesktop._foreground_hwnd()
+            if not hwnd:
+                info = capture_record("screen", False, True)
+                WindowsDesktop._last_capture = info
+                return screen
+            foreground = WindowsDesktop._foreground_hwnd() == hwnd
+            path = pick_capture_path(mode, foreground, WindowsDesktop._window_unobscured(hwnd))
+        if path == "screen":
+            WindowsDesktop._last_capture = info
+            return screen
+        rect = WindowsDesktop._dwm_bounds(hwnd) or WindowsDesktop._window_rect(hwnd)
+        window_img = None
+        method = path
+        occluded = False
+        failed = False
+        if path == "crop" and rect:
+            box = crop_box(rect, screen.size)
+            window_img = screen.crop(box) if box else None
+            method = "crop"
+        if path == "printwindow":
+            before = rect
+            window_img = WindowsDesktop._print_window(hwnd)
+            after = WindowsDesktop._dwm_bounds(hwnd) or WindowsDesktop._window_rect(hwnd)
+            black = window_img is not None and is_black_frame(window_img)
+            if printwindow_accepted(window_img is not None, black, not rect_unchanged(before, after)):
+                method = "printwindow"
+                rect = after or before
+            else:
+                failed = True
+                occluded = True
+                method = "crop"
+                rect = after or before
+                box = crop_box(rect, screen.size) if rect else None
+                window_img = screen.crop(box) if box else None
+        if window_img is None or rect is None:
+            info = capture_record("screen", occluded, True)
+            WindowsDesktop._last_capture = info
+            return screen
+        pieces = [(window_img, (round(rect[0]), round(rect[1])))]
+        for popup in WindowsDesktop._owned_popups(hwnd):
+            pop_rect = WindowsDesktop._window_rect(popup) or WindowsDesktop._dwm_bounds(popup)
+            if not pop_rect:
+                continue
+            box = crop_box(pop_rect, screen.size)
+            if box:
+                pieces.append((screen.crop(box), (round(pop_rect[0]), round(pop_rect[1]))))
+        composed = compose_on_canvas(screen.size, pieces)
+        WindowsDesktop._last_capture = capture_record(method, occluded, failed)
+        return composed
 
     @staticmethod
     def display_scale(image: Image.Image) -> float:
@@ -1137,14 +1302,25 @@ class WindowsDesktop:
         return 1.0
 
     @staticmethod
-    def capture_command(png: str, browser: str) -> list[str]:
+    def capture_command(png: str, browser: str, app: str = "", window_only: bool = False) -> list[str]:
         """The screenshot child. A frozen `clicker.exe` has no Python `-m`, so it restarts itself."""
         if getattr(sys, "frozen", False):
-            return [sys.executable, "capture-proc", png, browser]
-        return [sys.executable, "-m", "yuanji_computer_use.platforms.capture_proc", png, browser]
+            command = [sys.executable, "capture-proc", png, browser]
+        else:
+            command = [sys.executable, "-m", "yuanji_computer_use.platforms.capture_proc", png, browser]
+        if app or window_only:
+            command += [app, "1" if window_only else "0"]
+        return command
 
     @staticmethod
-    def read_capture(browser: str, shot_wait: float, detail_wait: float, timing: dict | None = None):
+    def read_capture(
+        browser: str,
+        shot_wait: float,
+        detail_wait: float,
+        timing: dict | None = None,
+        app: str | None = None,
+        window_only: bool = False,
+    ):
         """Screenshot, focused control, and address bar from a process this one can kill.
 
         The screenshot is kept when the later read does not return. No screenshot raises CaptureTimeout.
@@ -1160,7 +1336,7 @@ class WindowsDesktop:
         shot, done = SilentEvent(), SilentEvent()
         lines = CaptureLines(shot, done)
         proc = subprocess.Popen(
-            WindowsDesktop.capture_command(png, browser),
+            WindowsDesktop.capture_command(png, browser, app or "", window_only),
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -1183,7 +1359,10 @@ class WindowsDesktop:
             if got_shot and os.path.exists(png):
                 with Image.open(png) as opened:
                     image = opened.convert("RGB")
-            found, field_data, url = Bound.assemble_capture(got_shot, lines.detail if got_detail else None, image, timing)
+            found, field_data, url, capture = Bound.assemble_capture(
+                got_shot, lines.detail if got_detail else None, image, timing
+            )
+            WindowsDesktop._last_capture = capture
             field = None if field_data is None else Field(**field_data)
             return found, field, url
         finally:

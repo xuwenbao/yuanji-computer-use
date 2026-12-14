@@ -53,7 +53,8 @@ program's version, the path of the executable, the home directory, whether `mode
 beside the executable, whether `.env` holds `TYPESAFE_API_KEY` and a writer model, and the Esc
 stop (`stop_key` / `stop_listener`). It prints names only, never a value. `CLICKER_STOP_KEY`
 is `esc` (default) or `off`. If the listener failed last time, `stop_listener` shows the
-warning; yuanji still sends input (fail open).
+warning; yuanji still sends input (fail open). `CLICKER_CAPTURE` is `screen` (default), `auto`, or
+`window`.
 
 WorkBuddy does not start a server from its `mcp.json` until the user trusts it: in WorkBuddy's
 MCP manager, under 我的 MCP, find yuanji-computer-use and click 信任. `clicker setup --host workbuddy --write` says so
@@ -95,7 +96,7 @@ Every tool acts on the real machine; there is no dry run.
 | tool | what it does |
 |---|---|
 | `run_goal` | the first tool for a desktop task: hand yuanji-computer-use the whole goal in one sentence; its own loop drives to the end, sends each action as a progress notification, and returns the answer, every action, the run folder, and the last screen |
-| `inspect_screen` | read the screen without acting: elements with numbers, roles, boxes in screen points, a `state_id`, and the marked screenshot |
+| `inspect_screen` | read the screen without acting: elements with numbers, roles, boxes in screen points, a `state_id`, and the marked screenshot. Optional `app` captures that window without bringing it forward; `window_only` uses the window path |
 | `get_app_state` | bring an app forward when given, then read as `inspect_screen` |
 | `click`, `type_text`, `set_value`, `scroll` | act on an element of the latest state, or on a point. `click` may name `app` so the hit check uses that window |
 | `press_key`, `activate`, `frontmost_app` | one key, bring an app forward, the app in front |

@@ -19,12 +19,14 @@ class CaptureProc:
 
         png = sys.argv[1]
         browser = sys.argv[2] if len(sys.argv) > 2 else ""
+        app = sys.argv[3] if len(sys.argv) > 3 else ""
+        window_only = len(sys.argv) > 4 and sys.argv[4] == "1"
         from yuanji_computer_use.platforms.windows_session import WindowsSession
 
         WindowsSession.attach_input_desktop()
         from yuanji_computer_use.platforms.windows import WindowsDesktop
 
-        WindowsDesktop.screenshot().save(png)
+        WindowsDesktop.screenshot(app=app or None, window_only=window_only).save(png)
         print("shot", flush=True)
         field = None
         url = None
@@ -36,7 +38,16 @@ class CaptureProc:
             url = WindowsDesktop.browser_url(browser) if browser else None
         except Exception:
             url = None
-        print(json.dumps({"field": None if field is None else field.record(), "url": url}), flush=True)
+        print(
+            json.dumps(
+                {
+                    "field": None if field is None else field.record(),
+                    "url": url,
+                    "capture": WindowsDesktop.capture_info(),
+                }
+            ),
+            flush=True,
+        )
 
 
 def main() -> None:

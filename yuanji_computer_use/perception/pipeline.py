@@ -64,9 +64,7 @@ ICON_MAX_ASPECT = 3.0  # a box longer than this, either way, is a bar or a slive
 ICON_MIN_SIDE_PT = 12.0  # below this, in screen points, the crop is too small to name
 # A caption that names a shape instead of a control. Matched as a whole word, so "line" drops
 # "Line" and "Rounded rectangle" without touching "Close" or "Search function".
-SHAPE_WORDS = frozenset(
-    {"rectangle", "rectangles", "line", "lines", "circle", "circles", "square", "squares", "shape", "shapes"}
-)
+SHAPE_WORDS = frozenset({"rectangle", "rectangles", "line", "lines", "circle", "circles", "square", "squares", "shape", "shapes"})
 CAPTION_OVERLAP = 0.3  # two icons this overlapped, with the same caption, are one control
 
 # OCR costs about two thirds of a step, and it scales with the amount of text, so the way to make it
@@ -232,6 +230,8 @@ class Capture:
         browser: str = "",
         timing: dict[str, float] | None = None,
         ahead: ParseCache | None = None,
+        target: str | None = None,
+        window_only: bool = False,
     ) -> Screen:
         """Capture the main display, or load a saved capture for replay (then app/url are taken as given).
 
@@ -254,13 +254,18 @@ class Capture:
                 if read_capture is None:
                     # A desktop whose screenshot waits out the previous action, such as the benchmark
                     # VM, cannot be cut off here: that wait is the step, and it outlasts SCREENSHOT_WAIT.
+                    take = (
+                        (lambda: desktop.screenshot(app=target, window_only=window_only))
+                        if target or window_only
+                        else desktop.screenshot
+                    )
                     if getattr(desktop, "screenshot_waits", False):
-                        image = desktop.screenshot()
+                        image = take()
                     else:
-                        image = Capture._bounded(timing, "screenshot", SCREENSHOT_WAIT, desktop.screenshot)
+                        image = Capture._bounded(timing, "screenshot", SCREENSHOT_WAIT, take)
                 else:
                     try:
-                        brought = read_capture(browser, SCREENSHOT_WAIT, FIELD_WAIT, timing)
+                        brought = read_capture(browser, SCREENSHOT_WAIT, FIELD_WAIT, timing, app=target, window_only=window_only)
                     except CaptureTimeout:
                         if timing is not None:
                             timing[_TIMEOUT["screenshot"]] = 1.0
@@ -349,7 +354,11 @@ class Capture:
     @staticmethod
     def pipeline_record() -> dict:
         """The pipeline and the model files it reads, for a run's or an evaluation's record."""
-        return {"pipeline": PIPELINE_VERSION, "weights": parse_weights.WeightStore.record()}
+        record = {"pipeline": PIPELINE_VERSION, "weights": parse_weights.WeightStore.record()}
+        info = getattr(desktop, "capture_info", lambda: None)()
+        if info:
+            record["capture"] = info
+        return record
 
     @staticmethod
     def adopt_start(origin: float, earlier: dict[str, float]) -> None:

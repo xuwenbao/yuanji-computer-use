@@ -99,6 +99,30 @@ def test_inspect_screen_passes_the_goal_and_never_acts(jev_home, screen_reader, 
     assert fake_desk.calls == []
 
 
+def test_inspect_screen_can_name_an_app_without_activating_it(jev_home, fake_desk, monkeypatch, tmp_path):
+    seen = {}
+
+    def capture(**kwargs):
+        seen.update(kwargs)
+        return Screen(
+            image=Image.new("RGB", (1600, 1000)), scale=2.0, app="chrome", field=None, url=None, window=(0, 0, 800, 500)
+        )
+
+    monkeypatch.setattr(service_module.Capture, "capture", staticmethod(capture))
+    monkeypatch.setattr(service_module.Perceiver, "perceive", staticmethod(lambda *a, **k: list(ITEMS)))
+    call(new_service(), approving(), "inspect_screen", app="chrome", window_only=True)
+    assert seen.get("target") == "chrome"
+    assert seen.get("window_only") is True
+    assert fake_desk.calls == []
+
+
+def test_inspect_screen_warns_when_the_window_may_be_covered(jev_home, screen_reader, fake_desk, tmp_path):
+    fake_desk.capture = {"method": "crop", "occluded_possible": True, "window_capture_failed": True}
+    data = call(new_service(), approving(), "inspect_screen")["data"]
+    assert data["capture"]["occluded_possible"] is True
+    assert "warning" in data
+
+
 def test_get_app_state_brings_an_ordinary_app_forward_without_asking(jev_home, screen_reader, fake_desk):
     call(new_service(), approving(), "get_app_state", app="mspaint.exe")
     assert fake_desk.calls == [("activate", "mspaint.exe")]

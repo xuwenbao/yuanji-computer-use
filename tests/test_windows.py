@@ -3,6 +3,7 @@
 import ctypes
 
 import pytest
+from PIL import Image
 
 from yuanji_computer_use.models import ROLE_WORDS, TEXT_ROLES, Abort, Forbidden, Missed
 from yuanji_computer_use.platforms import windows
@@ -15,6 +16,7 @@ _ELEMENT_TEXT = windows.WindowsDesktop.element_text
 _GUARD_INPUT = windows.WindowsDesktop._guard_input
 _ASSERT_CLICK = windows.WindowsDesktop._assert_click_point
 _ARM_STOP = windows.WindowsDesktop._arm_stop
+_SCREENSHOT = windows.WindowsDesktop.screenshot
 
 # ------------------------------------------------------------------ roles
 
@@ -635,3 +637,65 @@ def test_check_abort_raises_when_the_stop_event_is_set(monkeypatch):
     monkeypatch.setattr(windows.WindowsDesktop, "_release_owned", staticmethod(lambda: None))
     with pytest.raises(Abort, match="stopped by the user \\(Esc\\)"):
         windows.WindowsDesktop.check_abort()
+
+
+def _restore_shot(monkeypatch, hwnd=5, rect=(10.0, 20.0, 20.0, 10.0), screen=None, print_img=None, unobscured=True, fg=5):
+    monkeypatch.setattr(windows.WindowsDesktop, "screenshot", _SCREENSHOT)
+    monkeypatch.setattr(
+        windows.WindowsDesktop, "_grab_screen", staticmethod(lambda: screen or Image.new("RGB", (100, 80), (1, 2, 3)))
+    )
+    monkeypatch.setattr(windows.WindowsDesktop, "_foreground_hwnd", staticmethod(lambda: fg))
+    monkeypatch.setattr(windows.WindowsDesktop, "_window_unobscured", staticmethod(lambda handle: unobscured))
+    monkeypatch.setattr(windows.WindowsDesktop, "_dwm_bounds", staticmethod(lambda handle: rect))
+    monkeypatch.setattr(windows.WindowsDesktop, "_window_rect", staticmethod(lambda handle: rect))
+    monkeypatch.setattr(windows.WindowsDesktop, "_print_window", staticmethod(lambda handle: print_img))
+    monkeypatch.setattr(windows.WindowsDesktop, "_owned_popups", staticmethod(lambda handle: []))
+    monkeypatch.setattr(windows.WindowsDesktop, "_window_pid", staticmethod(lambda handle: 1))
+    monkeypatch.setattr(windows.WindowsDesktop, "_find_window", staticmethod(lambda app: hwnd))
+
+
+def test_the_default_capture_is_the_full_screen(monkeypatch):
+    grabbed = Image.new("RGB", (8, 6), (4, 5, 6))
+    monkeypatch.setattr(windows.WindowsDesktop, "screenshot", _SCREENSHOT)
+    monkeypatch.setattr(windows.WindowsDesktop, "_grab_screen", staticmethod(lambda: grabbed))
+    assert windows.WindowsDesktop.screenshot() is grabbed
+    assert windows.WindowsDesktop.capture_info() == {
+        "method": "screen",
+        "occluded_possible": False,
+        "window_capture_failed": False,
+    }
+
+
+def test_auto_crops_an_unobscured_foreground_window_onto_the_canvas(monkeypatch):
+    screen = Image.new("RGB", (100, 80), (0, 0, 0))
+    screen.paste(Image.new("RGB", (20, 10), (255, 0, 0)), (10, 20))
+    monkeypatch.setenv("CLICKER_CAPTURE", "auto")
+    _restore_shot(monkeypatch, screen=screen, print_img=Image.new("RGB", (20, 10), (9, 9, 9)))
+    image = windows.WindowsDesktop.screenshot()
+    assert image.size == (100, 80)
+    assert image.getpixel((10, 20)) == (255, 0, 0)
+    assert image.getpixel((0, 0)) == (0, 0, 0)
+    assert windows.WindowsDesktop.capture_info()["method"] == "crop"
+    assert windows.WindowsDesktop.capture_info()["occluded_possible"] is False
+
+
+def test_a_black_printwindow_falls_back_to_a_crop_and_flags_occlusion(monkeypatch):
+    screen = Image.new("RGB", (100, 80), (0, 0, 0))
+    screen.paste(Image.new("RGB", (20, 10), (0, 255, 0)), (10, 20))
+    monkeypatch.setenv("CLICKER_CAPTURE", "window")
+    _restore_shot(monkeypatch, screen=screen, print_img=Image.new("RGB", (20, 10), (0, 0, 0)), unobscured=False)
+    image = windows.WindowsDesktop.screenshot()
+    assert image.getpixel((10, 20)) == (0, 255, 0)
+    info = windows.WindowsDesktop.capture_info()
+    assert info["method"] == "crop"
+    assert info["occluded_possible"] is True
+    assert info["window_capture_failed"] is True
+
+
+def test_inspecting_an_app_does_not_use_a_full_screen_grab_when_mode_is_screen(monkeypatch):
+    screen = Image.new("RGB", (100, 80), (0, 0, 0))
+    screen.paste(Image.new("RGB", (20, 10), (0, 0, 255)), (10, 20))
+    _restore_shot(monkeypatch, screen=screen, print_img=Image.new("RGB", (20, 10), (1, 1, 1)))
+    image = windows.WindowsDesktop.screenshot(app="notepad.exe", window_only=True)
+    assert image.getpixel((10, 20)) == (0, 0, 255)
+    assert windows.WindowsDesktop.capture_info()["method"] == "crop"

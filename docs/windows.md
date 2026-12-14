@@ -21,7 +21,9 @@ No permission prompt is needed. What differs from macOS:
   terminal still works. The old top-left-corner abort is gone: a child session cannot read the
   cursor.
 - The browser URL is read off the address bar, which Chrome and Edge show without the scheme.
-- Only the primary monitor is captured. Command-[ (back) is Alt-Left.
+- Only the primary monitor is captured. Command-[ (back) is Alt-Left. `CLICKER_CAPTURE=auto` or
+  `window` captures a window (PrintWindow, then a crop) and pastes it onto a primary-sized
+  canvas so coordinates stay the same; the default stays `screen` until that path is validated.
 - `clicker session "the goal"` runs jev in a child session so the console desktop stays usable.
   See [the isolated session](windows-session.md). It needs Pro, Enterprise, or Education.
 - When a policy blocks the installed `clicker.exe`, run `uv run python -m yuanji_computer_use`

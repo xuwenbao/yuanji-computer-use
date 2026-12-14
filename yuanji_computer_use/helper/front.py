@@ -186,10 +186,12 @@ class Front:
             )
 
         @server.tool(output_schema=None)
-        async def inspect_screen(goal: str = "") -> list[TextContent | ImageContent]:
+        async def inspect_screen(goal: str = "", app: str = "", window_only: bool = False) -> list[TextContent | ImageContent]:
             """Read the screen without acting: the app in front, its URL and focused field, every element
-            with its number, role, and box in screen points, a state_id, and the screen with the elements marked."""
-            return await local.call("inspect_screen", {"goal": goal})
+            with its number, role, and box in screen points, a state_id, and the screen with the elements marked.
+            `app` captures that window without bringing it forward. `window_only` uses the window path even
+            when the default is a full-screen grab."""
+            return await local.call("inspect_screen", {"goal": goal, "app": app, "window_only": window_only})
 
         @server.tool(output_schema=None)
         async def get_app_state(app: str = "") -> list[TextContent | ImageContent]:

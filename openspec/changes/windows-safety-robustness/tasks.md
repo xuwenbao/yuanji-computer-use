@@ -22,5 +22,5 @@
 
 ## 5. Per-window screenshot
 
-- [ ] 5.1 `CLICKER_CAPTURE`; PrintWindow path; composite onto screen canvas; `occluded_possible`
-- [ ] 5.2 `inspect_screen(app, window_only)`; capture info in inspect output and `run.json`
+- [x] 5.1 `CLICKER_CAPTURE`; PrintWindow path; composite onto screen canvas; `occluded_possible`
+- [x] 5.2 `inspect_screen(app, window_only)`; capture info in inspect output and `run.json`

@@ -381,6 +381,7 @@ def test_a_tunable_comes_from_its_variable(clean_env):
     assert Config.settings().min_ocr_confidence == 0.3
     assert Config.settings().element_hit == "log"
     assert Config.settings().stop_key == "esc"
+    assert Config.settings().capture == "screen"
     clean_env.setenv("CLICKER_STEPS", "12")
     clean_env.setenv("CLICKER_DELAY", "0.5")
     clean_env.setenv("CLICKER_MIN_CONFIDENCE", "0.6")

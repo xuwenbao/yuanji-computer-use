@@ -102,5 +102,8 @@ class FakeDesktop:
         self.calls.append(("ax_set_value", ref, text))
         return True
 
-    def screenshot(self):
+    def screenshot(self, app=None, window_only=False):
         return "pixels"
+
+    def capture_info(self):
+        return getattr(self, "capture", None)

@@ -14,7 +14,7 @@
 
 | 工具 | 参数 | 作用 |
 |---|---|---|
-| `inspect_screen` | 可选 `goal` | 只读屏：元素编号、角色、屏幕坐标、`state_id`、带标记的截图 |
+| `inspect_screen` | 可选 `goal`、`app`、`window_only` | 只读屏：元素编号、角色、屏幕坐标、`state_id`、带标记的截图。`app` 截该窗口且不把它带到前台 |
 | `get_app_state` | 可选 `app`（如 `notepad.exe`，或 `Google Chrome`） | 把应用带到前台，再按 `inspect_screen` 读屏 |
 | `click` | 可选 `state_id`、`element`，或 `x`、`y`；`button` 为 `left` 或 `right`；`count`（2 为双击）；可选 `app`（要点的窗口，不是前台时用） | 点一个元素，或点一个屏幕坐标 |
 | `type_text` | `text`；可选 `state_id`、`element` | 输入文字；给了元素就先点它 |

@@ -123,9 +123,10 @@ def test_a_shot_without_the_detail_keeps_the_picture_and_stops_the_process():
     got_shot, got_detail = Bound.await_capture(shot, done, 1.0, 0.05, lambda: killed.append("killed"))
     image = Image.new("RGB", (4, 4))
     timing: dict[str, float] = {}
-    found, field, url = Bound.assemble_capture(got_shot, lines.detail if got_detail else None, image, timing)
+    found, field, url, capture = Bound.assemble_capture(got_shot, lines.detail if got_detail else None, image, timing)
     assert found is image
     assert field is None and url is None
+    assert capture is None
     assert killed == ["killed"]
     assert timing["field_timeout"] == 1.0 and timing["url_timeout"] == 1.0
     shot.close()
@@ -162,10 +163,26 @@ def test_a_detail_line_keeps_the_focus_and_the_address():
     killed = []
     got_shot, got_detail = Bound.await_capture(shot, done, 1.0, 1.0, lambda: killed.append("killed"))
     image = Image.new("RGB", (2, 2))
-    found, field, url = Bound.assemble_capture(got_shot, lines.detail if got_detail else None, image, {})
+    found, field, url, capture = Bound.assemble_capture(got_shot, lines.detail if got_detail else None, image, {})
     assert killed == []
     assert found is image
     assert url is None
+    assert capture is None
     assert field["role"] == "AXTextArea" and field["value"] == "hi"
+    shot.close()
+    done.close()
+
+
+def test_a_detail_line_keeps_capture_info():
+    shot, done = SilentEvent(), SilentEvent()
+    lines = CaptureLines(shot, done)
+    lines.feed("shot\n")
+    lines.feed(json.dumps({"field": None, "url": None, "capture": {"method": "crop", "occluded_possible": True}}) + "\n")
+    got_shot, got_detail = Bound.await_capture(shot, done, 1.0, 1.0, lambda: None)
+    found, field, url, capture = Bound.assemble_capture(
+        got_shot, lines.detail if got_detail else None, Image.new("RGB", (1, 1)), {}
+    )
+    assert found is not None and field is None and url is None
+    assert capture == {"method": "crop", "occluded_possible": True}
     shot.close()
     done.close()

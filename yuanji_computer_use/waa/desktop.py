@@ -498,9 +498,12 @@ class WAADesktop:
         """The benchmark desktop is Windows, which has no strip above every window."""
         return False
 
-    def screenshot(self) -> Image.Image:
+    def screenshot(self, app: str | None = None, window_only: bool = False) -> Image.Image:
         self._step()
         return self._open()
+
+    def capture_info(self) -> dict | None:
+        return None
 
     def display_scale(self, image: Image.Image) -> float:
         return 1.0
