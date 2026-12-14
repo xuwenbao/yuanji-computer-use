@@ -18,6 +18,7 @@ TOOLS = {
     "run_goal",
     "inspect_screen",
     "get_app_state",
+    "wait_for",
     "click",
     "type_text",
     "set_value",
@@ -219,6 +220,23 @@ def test_run_goal_sends_each_action_as_progress_and_hides_the_context(jev_home, 
 def test_the_instructions_send_a_desktop_task_to_run_goal_first():
     assert "Start every desktop task with run_goal" in front.INSTRUCTIONS
     assert "after run_goal has returned without reaching the goal" in front.INSTRUCTIONS
+    assert "wait_for" in front.INSTRUCTIONS
+
+
+def test_wait_for_is_marked_read_only(jev_home):
+    async def go():
+        async with Client(front.Front.build_server(local_with(Service(desk_lock=OpenLock())))) as client:
+            tools = {tool.name: tool for tool in await client.list_tools()}
+            return tools["wait_for"], tools["inspect_screen"], tools["click"]
+
+    wait_for, inspect_screen, click = run(go())
+    for tool in (wait_for, inspect_screen):
+        hint = getattr(tool.annotations, "read_only_hint", None)
+        if hint is None and tool.annotations is not None:
+            hint = getattr(tool.annotations, "readOnlyHint", None)
+        assert hint is True, tool.name
+    click_hint = getattr(click.annotations, "read_only_hint", None) if click.annotations is not None else None
+    assert click_hint is not True
 
 
 def test_the_service_is_created_on_the_first_call(jev_home, fake_desk, monkeypatch):

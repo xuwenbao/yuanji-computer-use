@@ -36,6 +36,7 @@
 ## yuanji-computer-use 怎么工作
 - run_goal：每个桌面任务先用它。把一句目标交给 yuanji-computer-use 自己的循环。返回 outcome、answer、goal_achieved、每一个动作、run_folder，以及最后一张截图。运行中每做一个动作报一次进度，一次通常要一到三分钟。
 - inspect_screen / get_app_state：只读屏，返回元素编号和 state_id。编号只对这一次读屏有效。
+- wait_for：等到窗口（标题子串和/或应用）或控件（可见文字，可选角色）出现，或没有条件时只等一段时间，再像 inspect_screen 一样读屏。超时返回 matched: false 和新一屏，不是错误。只读，不输入。不要用反复 inspect_screen 来等界面。
 - click、type_text、set_value、scroll、press_key、activate：run_goal 没有达成目标以后，按 state_id 和元素编号补做一步。
 - frontmost_app：返回前台应用和它的进程号。
 - 失败是一条以 kind 开头的错误：forbidden、busy、stale_state、invalid_arguments、missed、aborted、not_found、unsupported、not_configured、not_supported。
@@ -45,7 +46,7 @@
 2. 每个目标都先调用 run_goal，不要一开始就自己逐步点。目标写成可以检查的结果，例如「打开记事本，按 Ctrl+N 新建空白标签页，写一行 hello，然后停止」。屏幕上看不到的东西都写进目标：回复要带的事实、要原样输入的字，用引号括起来。
 3. 记事本这类应用会恢复上次打开的文档。目标要写明「按 Ctrl+N 新建一个空白标签页，再在里面……」，不要往已有文档里写。
 4. 等 run_goal 返回，不要中途取消。读返回值：outcome、answer、goal_achieved。没有达成时，看 run_folder 里的 run.log 和 final.png，找出卡在哪一步。
-5. 没有达成时，先按它的报告改写目标再调用一次 run_goal；只差最后一两步时，再改成逐步控制：inspect_screen，按编号点击或输入，再 inspect_screen 确认。每次输入之后，旧的 state_id 就失效了。
+5. 没有达成时，先按它的报告改写目标再调用一次 run_goal；只差最后一两步时，再改成逐步控制：inspect_screen，按编号点击或输入，用 wait_for 等界面出现，再操作。每次输入之后，旧的 state_id 就失效了。
 6. 出错时：stale_state 就重新读屏；busy 就等一会再试一次，不要连着发；not_configured 就请我补密钥；forbidden 就停下来告诉我，不要设法绕过。
 7. 向我汇报：做了什么、结果如何、run_folder 在哪里、还有什么要我自己做。
 

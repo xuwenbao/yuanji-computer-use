@@ -1,6 +1,6 @@
 # yuanji-computer-use 的工具
 
-十个工具都作用在真机上。失败是一条以 `kind` 开头的工具错误。
+十一个工具都作用在真机上。失败是一条以 `kind` 开头的工具错误。
 
 ## 先用 `run_goal`
 
@@ -16,6 +16,7 @@
 |---|---|---|
 | `inspect_screen` | 可选 `goal` | 只读屏：元素编号、角色、屏幕坐标、`state_id`、带标记的截图 |
 | `get_app_state` | 可选 `app`（如 `notepad.exe`，或 `Google Chrome`） | 把应用带到前台，再按 `inspect_screen` 读屏 |
+| `wait_for` | 可选 `window_title`、`app`、`text`、`role`、`timeout`（默认 10 秒，上限 60） | 等到窗口或控件出现，或没有条件时只等 `timeout` 秒，再按 `inspect_screen` 读屏。成功带 `matched: true` 和 `match`；超时返回 `matched: false` 和新一屏，不是错误。只读，不输入 |
 | `click` | 可选 `state_id`、`element`，或 `x`、`y`；`button` 为 `left` 或 `right`；`count`（2 为双击） | 点一个元素，或点一个屏幕坐标 |
 | `type_text` | `text`；可选 `state_id`、`element` | 输入文字；给了元素就先点它 |
 | `set_value` | `state_id`、`element`、`value` | 直接替换无障碍元素的值，不逐键输入 |
