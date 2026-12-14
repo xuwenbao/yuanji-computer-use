@@ -52,7 +52,7 @@
 ## 红线
 - 不能操作：终端、UAC、锁屏和登录界面、设置、任务管理器、yuanji-computer-use 自己，以及你所在的宿主。IDE 只能点击和滚动，不能输入。
 - 不要直接运行 clicker mcp，不要申请管理员权限，不要改 yuanji-computer-use 以外的配置。
-- 要急停：把鼠标推到屏幕左上角，或者取消这次调用。
+- 要急停：在 yuanji-computer-use 正在操作时按 Esc，或者取消这次调用。
 - 屏幕锁着时，yuanji-computer-use 看不到桌面。请我先解锁。
 
 ## 从这里开始

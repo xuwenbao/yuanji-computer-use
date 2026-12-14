@@ -132,10 +132,10 @@ def test_a_cancel_stops_at_the_next_abort_check():
     assert inner.calls == []
 
 
-def test_the_corner_still_aborts():
+def test_an_inner_abort_still_stops_input():
     desk, inner, _ = guarded()
-    inner.corner = True
-    with pytest.raises(Abort, match="corner"):
+    inner.abort = True
+    with pytest.raises(Abort, match="Esc"):
         desk.click_at((1.0, 1.0))
 
 

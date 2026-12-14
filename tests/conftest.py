@@ -122,7 +122,7 @@ def no_real_machine(monkeypatch):
     move the pointer, press a key, run AppleScript (which opens apps and URLs), capture the
     screen, open a file, or act on another app's accessibility element refuses here, so a test
     that forgot to patch one fails instead of taking over the machine. A test that needs one
-    patches it itself, after this. The pointer reads as mid-screen, never the abort corner.
+    patches it itself, after this. The pointer reads as mid-screen.
     """
 
     def refuse(what: str):
@@ -316,7 +316,6 @@ WRITER_ENV = (
     "CLICKER_HANDOFFS",
     "CLICKER_MAX_OPTIONS",
     "CLICKER_MIN_OCR_CONFIDENCE",
-    "CLICKER_ABORT_CORNER_PX",
     "CLICKER_BROWSER",
     "CLICKER_EMAIL",
     "TYPESAFE_API_KEY",

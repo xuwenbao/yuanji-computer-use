@@ -3,7 +3,7 @@
 Put in place with `platform_adapter.using()` for the length of one tool call, so jev's loop and the
 primitives alike reach the desktop only through it. Reads pass straight through. Every input first
 asks the gate about the app in front (or, for `activate` and `open_url`, the app being brought
-there). A client's cancel shows up at the next abort check, as the corner does.
+there). A client's cancel shows up at the next abort check, as Esc does on Windows.
 """
 
 from __future__ import annotations

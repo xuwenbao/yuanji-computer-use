@@ -123,6 +123,6 @@ A refusal inside `run_goal` ends the run before that action, and the returned `o
 with `aborted`. The writer is not given a way to ask the user; when it cannot continue it stops
 and the result says why.
 
-To stop a call mid-action, slam the mouse into the top-left corner, as with `clicker`. Cancelling
-the call in the agent stops it at the next input. Closing the agent ends the process, and the
-call with it.
+To stop a call mid-action on Windows, press Esc while yuanji-computer-use is driving the machine
+(ordinary Esc presses do nothing when it is not). Cancelling the call in the agent stops it at
+the next input. Closing the agent ends the process, and the call with it.

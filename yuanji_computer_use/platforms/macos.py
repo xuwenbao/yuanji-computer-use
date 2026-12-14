@@ -118,7 +118,6 @@ class MacDesktop:
 
     @staticmethod
     def check_abort() -> None:
-        # TODO: 左上角叫停先去掉。画中画子会话里 GetCursorPos 会被拒绝（错误 5），要换一种不依赖读鼠标的叫停方式后再加回来。
         return None
 
     @staticmethod
@@ -156,7 +155,6 @@ class MacDesktop:
 
         A plain single left click stays the two-event path the abort tests observe. Anything else sets
         the click count and the modifier flags on each event."""
-        # Check before moving: the synthetic move would otherwise take the pointer out of the abort corner.
         MacDesktop.check_abort()
         mouse = Quartz.kCGMouseButtonLeft if button == "left" else Quartz.kCGMouseButtonRight
         MacDesktop._post(Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, point, mouse))
@@ -231,7 +229,7 @@ class MacDesktop:
 
     @staticmethod
     def type_text(text: str) -> None:
-        """One character at a time, checking the abort corner before each."""
+        """One character at a time, checking abort before each."""
         for ch in text:
             MacDesktop.check_abort()
             MacDesktop._down_then_up(partial(MacDesktop._unicode_key, ch))

@@ -21,6 +21,6 @@ yuanji-computer-use 会真的移动鼠标、按键、切换窗口。每个原语
 - `busy`：另一个调用正占着桌面。稍后重试，不要连发。
 - `forbidden`：这个应用不能操作。不要设法绕过。终端、UAC、锁屏、设置、任务管理器、yuanji-computer-use 自己，以及发起请求的宿主，都不能操作。IDE 只能点击和滚动，不能输入。
 
-取消这次调用，或把鼠标推到屏幕左上角，都会在下一次输入前停下。
+取消这次调用，或在 yuanji-computer-use 正在操作时按 Esc，都会在下一次输入前停下。
 
 工具参数和错误种类见 [references/tools.md](references/tools.md)。

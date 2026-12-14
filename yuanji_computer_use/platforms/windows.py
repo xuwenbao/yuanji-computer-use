@@ -132,7 +132,6 @@ class _Input(ctypes.Structure):
     _fields_ = [("type", ctypes.c_uint32), ("u", _InputUnion)]
 
 
-# TODO: 左上角叫停先去掉。画中画子会话里 GetCursorPos 会被拒绝（错误 5），要换一种不依赖读鼠标的叫停方式后再加回来。
 DRAG_STEPS = 8  # the button stays down across these moves, so a drop lands where the last one did
 
 # An element accepts these directly, so a press lands on the control the app declared rather than

@@ -350,7 +350,7 @@ class WAADesktop:
             self.actions.append(code)
 
     def check_abort(self) -> None:
-        """No corner to slam: WAA's own step budget and `reset` stop a run."""
+        """WAA's own step budget and `reset` stop a run."""
 
     def abort_hint(self) -> str:
         return "WAA's step limit, or Ctrl-C on its runner"
