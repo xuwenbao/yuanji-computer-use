@@ -118,12 +118,23 @@ class MacDesktop:
 
     @staticmethod
     def check_abort() -> None:
-        # TODO: 左上角叫停先去掉。画中画子会话里 GetCursorPos 会被拒绝（错误 5），要换一种不依赖读鼠标的叫停方式后再加回来。
         return None
 
     @staticmethod
     def abort_hint() -> str:
         return "Ctrl-C"
+
+    @staticmethod
+    def arm_abort() -> None:
+        return None
+
+    @staticmethod
+    def disarm_abort() -> None:
+        return None
+
+    @staticmethod
+    def stop_warning() -> str | None:
+        return None
 
     @staticmethod
     def sleep_watching(seconds: float) -> None:
@@ -150,13 +161,19 @@ class MacDesktop:
             MacDesktop._post(event(False))
 
     @staticmethod
-    def click_at(point: tuple[float, float], button: str = "left", count: int = 1, modifier: str | None = None) -> None:
+    def click_at(
+        point: tuple[float, float],
+        button: str = "left",
+        count: int = 1,
+        modifier: str | None = None,
+        app: str | None = None,
+        ref: object | None = None,
+    ) -> None:
         """Click `point`. `button` is left or right, `count` is 2 for a double-click, and `modifier` is
         `add` (Command, the Mac equivalent of Control-click) or `range` (Shift).
 
         A plain single left click stays the two-event path the abort tests observe. Anything else sets
         the click count and the modifier flags on each event."""
-        # Check before moving: the synthetic move would otherwise take the pointer out of the abort corner.
         MacDesktop.check_abort()
         mouse = Quartz.kCGMouseButtonLeft if button == "left" else Quartz.kCGMouseButtonRight
         MacDesktop._post(Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, point, mouse))
@@ -231,7 +248,7 @@ class MacDesktop:
 
     @staticmethod
     def type_text(text: str) -> None:
-        """One character at a time, checking the abort corner before each."""
+        """One character at a time, checking abort before each."""
         for ch in text:
             MacDesktop.check_abort()
             MacDesktop._down_then_up(partial(MacDesktop._unicode_key, ch))
@@ -267,6 +284,11 @@ class MacDesktop:
             'tell application "System Events" to tell (first application process whose frontmost is true) to get {name, unix id}'
         ).rpartition(", ")
         return name, int(pid)
+
+    @staticmethod
+    def app_at(point: tuple[float, float]) -> tuple[str, int]:
+        """macOS has no WindowFromPoint in this adapter; the app in front stands in."""
+        return MacDesktop.frontmost_app_and_pid()
 
     @staticmethod
     def frontmost_pid() -> int:
@@ -362,10 +384,14 @@ class MacDesktop:
         return True
 
     @staticmethod
-    def screenshot() -> Image.Image:
+    def screenshot(app: str | None = None, window_only: bool = False) -> Image.Image:
         path = Path(tempfile.mkdtemp()) / "screen.png"
         subprocess.run(["screencapture", "-x", "-D", "1", str(path)], check=True, capture_output=True)
         return Image.open(path).convert("RGB")
+
+    @staticmethod
+    def capture_info() -> dict | None:
+        return None
 
     @staticmethod
     def display_scale(image: Image.Image) -> float:

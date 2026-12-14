@@ -16,7 +16,7 @@ from yuanji_computer_use.platforms.adapter import desktop
 def calls(monkeypatch):
     """Every trip to the machine, recorded instead of made."""
     log: list[tuple] = []
-    monkeypatch.setattr(desktop, "click_at", lambda point: log.append(("click", point)))
+    monkeypatch.setattr(desktop, "click_at", lambda point, **kwargs: log.append(("click", point)))
     monkeypatch.setattr(desktop, "type_text", lambda text: log.append(("type", text)))
     monkeypatch.setattr(desktop, "ax_focus", lambda ref: log.append(("focus", ref)) or True)
     monkeypatch.setattr(desktop, "clear_field", lambda: log.append(("clear",)))
@@ -60,7 +60,7 @@ def test_pointer_does_not_ask_accessibility(screen, calls, monkeypatch):
 def test_accessibility_does_not_click_the_pixel(screen, monkeypatch):
     monkeypatch.setattr(desktop, "ax_press", lambda ref: False)
     monkeypatch.setattr(desktop, "ax_operate", lambda ref, operation: False)
-    monkeypatch.setattr(desktop, "click_at", lambda point: pytest.fail("accessibility does not click"))
+    monkeypatch.setattr(desktop, "click_at", lambda point, **kwargs: pytest.fail("accessibility does not click"))
     item = Item(3, "Register Now", 1.0, 100.0, 100.0, 300.0, 140.0, role="button", source="ax")
     live = replace(screen, ax_refs={3: object()})
     assert (
@@ -73,7 +73,7 @@ def test_auto_tries_accessibility_before_the_pixel(screen, calls, monkeypatch):
     order = []
     monkeypatch.setattr(desktop, "ax_press", lambda ref: order.append("press") or False)
     monkeypatch.setattr(desktop, "ax_operate", lambda ref, operation: order.append(operation) or False)
-    monkeypatch.setattr(desktop, "click_at", lambda point: order.append("click") or calls.append(("click", point)))
+    monkeypatch.setattr(desktop, "click_at", lambda point, **kwargs: order.append("click") or calls.append(("click", point)))
     item = Item(3, "Register Now", 1.0, 100.0, 100.0, 300.0, 140.0, role="link", source="ax")
     live = replace(screen, ax_refs={3: object()})
     assert ActionPerformer().click_item(item, live, method="auto") == "clicked 'Register Now'"
@@ -96,7 +96,7 @@ def test_an_ocr_block_with_a_document_behind_it_is_still_clicked_on_the_pixel(sc
 
 
 def test_a_click_that_could_not_be_aimed_is_refused_and_the_run_goes_on(screen, monkeypatch):
-    def miss(point):
+    def miss(point, **kwargs):
         raise Missed("the cursor went to (0, 0), not (100, 60)")
 
     monkeypatch.setattr(desktop, "click_at", miss)
@@ -229,7 +229,7 @@ def test_a_popup_with_no_close_button_is_closed_with_escape_and_never_with_its_o
 def test_a_close_button_the_pointer_cannot_reach_leaves_escape(screen, keys_and_pauses, monkeypatch):
     clicks = []
 
-    def click_at(point):
+    def click_at(point, **kwargs):
         if point == (1891.0, 139.0):
             raise Missed("the cursor went to (0, 0)")
         clicks.append(point)

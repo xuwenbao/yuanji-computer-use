@@ -346,13 +346,14 @@ class WindowsSession:
         return None
 
     @staticmethod
-    def host_stop(relay_done: bool, window_open: bool, child_alive: bool = True) -> str | None:
+    def host_stop(relay_done: bool, window_open: bool, child_alive: bool = True, user_stopped: bool = False) -> str | None:
         """Why the parent should leave its message loop. None means keep pumping.
 
-        A closed window is the user's cancel. The relay finishing is a normal end. The child process
-        leaving first means it quit without saying it was done.
+        A closed window is the user's cancel. Esc on the controller is the same cancel. The relay
+        finishing is a normal end. The child process leaving first means it quit without saying it
+        was done.
         """
-        if not window_open:
+        if user_stopped or not window_open:
             return "closed"
         if relay_done:
             return "done"
@@ -427,6 +428,9 @@ class WindowsSession:
             WindowsSession.wait_for_child_explorer(pump, deadline, client)
             pid = WindowsSession.launch_in_session(PIPE_NAME)
             WindowsSession._show_execution_mask(hwnd)
+            from .windows import WindowsDesktop
+
+            WindowsDesktop.arm_abort()
             errors: list[BaseException] = []
 
             def relay_target() -> None:
@@ -447,6 +451,10 @@ class WindowsSession:
         except Exception as e:
             sys.exit(f"the child session did not start: {e}")
         finally:
+            with contextlib.suppress(Exception):
+                from .windows import WindowsDesktop
+
+                WindowsDesktop.disarm_abort()
             WindowsSession._hide_execution_mask()
             WindowsSession._delete_launch_task()
             WindowsSession._close_window(hwnd, client)
@@ -1397,12 +1405,22 @@ class WindowsSession:
         return bool(user32.IsWindow(hwnd))
 
     @staticmethod
+    def _esc_stopped() -> bool:
+        """Whether the controller's Esc listener has asked the child to stop."""
+        from .windows import WindowsDesktop
+
+        return WindowsDesktop._stop_signaled()
+
+    @staticmethod
     def _host_until(relay: threading.Thread, hwnd, pipe, pid) -> str:
         """Pump until the relay ends, the window closes, or the child process exits. Returns which."""
         while True:
             WindowsSession._pump_messages()
             why = WindowsSession.host_stop(
-                not relay.is_alive(), WindowsSession._window_open(hwnd), WindowsSession._child_alive(pid)
+                not relay.is_alive(),
+                WindowsSession._window_open(hwnd),
+                WindowsSession._child_alive(pid),
+                user_stopped=WindowsSession._esc_stopped(),
             )
             if why == "closed":
                 ChildSession._notify_closed(pipe)

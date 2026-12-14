@@ -186,10 +186,12 @@ class Front:
             )
 
         @server.tool(output_schema=None)
-        async def inspect_screen(goal: str = "") -> list[TextContent | ImageContent]:
+        async def inspect_screen(goal: str = "", app: str = "", window_only: bool = False) -> list[TextContent | ImageContent]:
             """Read the screen without acting: the app in front, its URL and focused field, every element
-            with its number, role, and box in screen points, a state_id, and the screen with the elements marked."""
-            return await local.call("inspect_screen", {"goal": goal})
+            with its number, role, and box in screen points, a state_id, and the screen with the elements marked.
+            `app` captures that window without bringing it forward. `window_only` uses the window path even
+            when the default is a full-screen grab."""
+            return await local.call("inspect_screen", {"goal": goal, "app": app, "window_only": window_only})
 
         @server.tool(output_schema=None)
         async def get_app_state(app: str = "") -> list[TextContent | ImageContent]:
@@ -206,11 +208,13 @@ class Front:
             y: float | None = None,
             button: Literal["left", "right"] = "left",
             count: int = 1,
+            app: str = "",
         ) -> list[TextContent | ImageContent]:
             """Click an element of the latest state (through the accessibility tree when it came from it),
-            or the point x, y in screen points. count 2 double-clicks. A refused app is forbidden; there
+            or the point x, y in screen points. count 2 double-clicks. `app` names the window the click
+            should hit when it is not the one in front. A refused app is forbidden; there
             is no confirmation prompt."""
-            args = {"state_id": state_id, "element": element, "x": x, "y": y, "button": button, "count": count}
+            args = {"state_id": state_id, "element": element, "x": x, "y": y, "button": button, "count": count, "app": app}
             return await local.call("click", args)
 
         @server.tool(output_schema=None)
@@ -287,4 +291,12 @@ class Front:
             writer = "no"
         print(f"TYPESAFE_API_KEY: {'yes' if 'TYPESAFE_API_KEY' in names else 'no'}")
         print(f"writer: {writer}")
+        from ..platforms.stop_listener import STATUS_FILE, status_text
+
+        recorded = None
+        path = home.Home.root() / STATUS_FILE
+        if path.is_file():
+            recorded = path.read_text(encoding="utf-8").strip() or None
+        print(f"stop_key: {config.Config.settings().stop_key}")
+        print(f"stop_listener: {status_text(config.Config.settings().stop_key, recorded)}")
         return 0

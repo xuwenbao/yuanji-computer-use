@@ -350,10 +350,19 @@ class WAADesktop:
             self.actions.append(code)
 
     def check_abort(self) -> None:
-        """No corner to slam: WAA's own step budget and `reset` stop a run."""
+        """WAA's own step budget and `reset` stop a run."""
 
     def abort_hint(self) -> str:
         return "WAA's step limit, or Ctrl-C on its runner"
+
+    def arm_abort(self) -> None:
+        return None
+
+    def disarm_abort(self) -> None:
+        return None
+
+    def stop_warning(self) -> str | None:
+        return None
 
     def sleep_watching(self, seconds: float) -> None:
         """A pause between two inputs stays in their code. Any other is `WAIT`, its own action."""
@@ -367,7 +376,15 @@ class WAADesktop:
     def accessibility_trusted(self) -> bool:
         return True
 
-    def click_at(self, point: tuple[float, float], button: str = "left", count: int = 1, modifier: str | None = None) -> None:
+    def click_at(
+        self,
+        point: tuple[float, float],
+        button: str = "left",
+        count: int = 1,
+        modifier: str | None = None,
+        app: str | None = None,
+        ref: object | None = None,
+    ) -> None:
         x, y = round(point[0]), round(point[1])
         key = {"add": "ctrl", "range": "shift"}.get(modifier or "")
         if modifier and key is None:
@@ -427,6 +444,10 @@ class WAADesktop:
         view = self._view()
         return view.app, view.pid
 
+    def app_at(self, point: tuple[float, float]) -> tuple[str, int]:
+        """The VM observation is one window; the app in front is the one under any point."""
+        return self.frontmost_app_and_pid()
+
     def list_windows(self) -> list[tuple[str, str, str]]:
         """The one window this observation shows, when it has a title."""
         view = self._view()
@@ -477,9 +498,12 @@ class WAADesktop:
         """The benchmark desktop is Windows, which has no strip above every window."""
         return False
 
-    def screenshot(self) -> Image.Image:
+    def screenshot(self, app: str | None = None, window_only: bool = False) -> Image.Image:
         self._step()
         return self._open()
+
+    def capture_info(self) -> dict | None:
+        return None
 
     def display_scale(self, image: Image.Image) -> float:
         return 1.0

@@ -31,7 +31,7 @@ def machine(monkeypatch):
     log: list[tuple] = []
     monkeypatch.setattr(desktop, "check_abort", lambda: None)
 
-    def click_at(point, button="left", count=1, modifier=None):
+    def click_at(point, button="left", count=1, modifier=None, app=None, ref=None):
         log.append(("click", point, button, count, modifier))
 
     monkeypatch.setattr(desktop, "click_at", click_at)

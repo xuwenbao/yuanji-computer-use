@@ -379,17 +379,25 @@ def test_a_tunable_comes_from_its_variable(clean_env):
     assert Config.settings().handoffs == 10
     assert Config.settings().max_options == 255
     assert Config.settings().min_ocr_confidence == 0.3
-    assert Config.settings().abort_corner_px == 4
+    assert Config.settings().element_hit == "log"
+    assert Config.settings().stop_key == "esc"
+    assert Config.settings().capture == "screen"
     clean_env.setenv("CLICKER_STEPS", "12")
     clean_env.setenv("CLICKER_DELAY", "0.5")
     clean_env.setenv("CLICKER_MIN_CONFIDENCE", "0.6")
     clean_env.setenv("CLICKER_HANDOFFS", "2")
     clean_env.setenv("CLICKER_MAX_OPTIONS", "40")
     clean_env.setenv("CLICKER_MIN_OCR_CONFIDENCE", "0.5")
-    clean_env.setenv("CLICKER_ABORT_CORNER_PX", "8")
     cfg = Config.settings()
     assert (cfg.steps, cfg.delay, cfg.min_confidence, cfg.handoffs) == (12, 0.5, 0.6, 2)
-    assert (cfg.max_options, cfg.min_ocr_confidence, cfg.abort_corner_px) == (40, 0.5, 8)
+    assert (cfg.max_options, cfg.min_ocr_confidence) == (40, 0.5)
+    clean_env.setenv("CLICKER_STOP_KEY", "off")
+    assert Config.settings().stop_key == "off"
+    clean_env.setenv("CLICKER_STOP_KEY", "ESCAPE")
+    assert Config.settings().stop_key == "esc"
+    clean_env.setenv("CLICKER_STOP_KEY", "hold")
+    with pytest.raises(ValueError, match="CLICKER_STOP_KEY"):
+        Config.settings()
 
 
 def test_a_bad_tunable_names_its_variable(clean_env):

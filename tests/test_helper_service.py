@@ -10,7 +10,7 @@ from PIL import Image
 from yuanji_computer_use.helper import service as service_module
 from yuanji_computer_use.helper.approvals import Gate
 from yuanji_computer_use.helper.service import Caller, Service, ToolFailure
-from yuanji_computer_use.models import Item, Missed, Screen
+from yuanji_computer_use.models import Forbidden, Item, Missed, Screen
 from yuanji_computer_use.platforms.adapter import desktop, using
 
 
@@ -99,6 +99,30 @@ def test_inspect_screen_passes_the_goal_and_never_acts(jev_home, screen_reader, 
     assert fake_desk.calls == []
 
 
+def test_inspect_screen_can_name_an_app_without_activating_it(jev_home, fake_desk, monkeypatch, tmp_path):
+    seen = {}
+
+    def capture(**kwargs):
+        seen.update(kwargs)
+        return Screen(
+            image=Image.new("RGB", (1600, 1000)), scale=2.0, app="chrome", field=None, url=None, window=(0, 0, 800, 500)
+        )
+
+    monkeypatch.setattr(service_module.Capture, "capture", staticmethod(capture))
+    monkeypatch.setattr(service_module.Perceiver, "perceive", staticmethod(lambda *a, **k: list(ITEMS)))
+    call(new_service(), approving(), "inspect_screen", app="chrome", window_only=True)
+    assert seen.get("target") == "chrome"
+    assert seen.get("window_only") is True
+    assert fake_desk.calls == []
+
+
+def test_inspect_screen_warns_when_the_window_may_be_covered(jev_home, screen_reader, fake_desk, tmp_path):
+    fake_desk.capture = {"method": "crop", "occluded_possible": True, "window_capture_failed": True}
+    data = call(new_service(), approving(), "inspect_screen")["data"]
+    assert data["capture"]["occluded_possible"] is True
+    assert "warning" in data
+
+
 def test_get_app_state_brings_an_ordinary_app_forward_without_asking(jev_home, screen_reader, fake_desk):
     call(new_service(), approving(), "get_app_state", app="mspaint.exe")
     assert fake_desk.calls == [("activate", "mspaint.exe")]
@@ -179,6 +203,26 @@ def test_a_refused_app_is_forbidden(jev_home, fake_desk, tmp_path):
     fake_desk.front = "cmd.exe"
     assert failure(new_service(), approving(), "press_key", key="return").kind == "forbidden"
     assert fake_desk.calls == []
+
+
+def test_a_covered_click_is_missed(jev_home, fake_desk, tmp_path, monkeypatch):
+    def click(*args, **kwargs):
+        raise Missed("covered by 'Toast' (notify.exe)")
+
+    monkeypatch.setattr(fake_desk, "click_at", click)
+    error = failure(new_service(), approving(), "click", x=1.0, y=2.0)
+    assert error.kind == "missed"
+    assert "Toast" in error.message
+
+
+def test_an_elevated_target_is_forbidden(jev_home, fake_desk, tmp_path, monkeypatch):
+    def click(*args, **kwargs):
+        raise Forbidden("elevated_target: notepad.exe is higher integrity than yuanji-computer-use")
+
+    monkeypatch.setattr(fake_desk, "click_at", click)
+    error = failure(new_service(), approving(), "click", x=1.0, y=2.0)
+    assert error.kind == "forbidden"
+    assert error.message.startswith("elevated_target:")
 
 
 def test_a_call_while_another_runs_is_busy_and_not_queued(jev_home, fake_desk, tmp_path):

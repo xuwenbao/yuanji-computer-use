@@ -814,6 +814,7 @@ def test_waiting_reports_a_disconnect_and_a_timeout_differently():
     assert windows_session.WindowsSession.host_stop(True, True, True) == "done"
     assert windows_session.WindowsSession.host_stop(False, False, True) == "closed"
     assert windows_session.WindowsSession.host_stop(False, True, False) == "exited"
+    assert windows_session.WindowsSession.host_stop(False, True, True, True) == "closed"
 
 
 def test_a_configured_password_is_remembered_and_the_desktop_stays_small(monkeypatch, clean_env):
@@ -871,6 +872,7 @@ def test_the_run_covers_the_window_while_the_agent_works():
     assert windows_session.MASK_TEXT == "智能体执行中"
     source = getsource(windows_session.WindowsSession.run_controller)
     assert source.index("_show_execution_mask") < source.index("_host_until")
+    assert source.index("arm_abort") < source.index("_host_until")
 
 
 def test_the_child_session_is_launched_acting():

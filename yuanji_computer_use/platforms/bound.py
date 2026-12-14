@@ -127,7 +127,7 @@ class Bound:
         """The image from a finished read, or CaptureTimeout when the screenshot never arrived.
 
         A screenshot with no detail line is a screen whose focus and address counted as absent.
-        `detail` is the JSON line: `{"field": record | null, "url": str | null}`.
+        `detail` is the JSON line: `{"field": record | null, "url": str | null, "capture": object | null}`.
         """
         if not got_shot or image is None:
             raise CaptureTimeout("screenshot")
@@ -135,9 +135,10 @@ class Bound:
             if timing is not None:
                 timing[FIELD_TIMEOUT] = 1.0
                 timing[URL_TIMEOUT] = 1.0
-            return image, None, None
+            return image, None, None, None
         try:
             data = json.loads(detail)
         except json.JSONDecodeError:
             data = {}
-        return image, data.get("field"), data.get("url")
+        capture = data.get("capture") if isinstance(data.get("capture"), dict) else None
+        return image, data.get("field"), data.get("url"), capture

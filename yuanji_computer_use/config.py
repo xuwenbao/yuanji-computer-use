@@ -58,7 +58,13 @@ class Settings(BaseSettings):
     # qwen 的输入。collage 是编号拼图。window 是带编号框的窗口图。
     icon_layout: Literal["collage", "window"] = "collage"
     max_options: int = Field(255, ge=1, le=255)  # 交给分类器的选项上限。TypeSafe Choice 最多 255 个
-    abort_corner_px: int = Field(4, ge=0)  # 鼠标进入左上角这么大的方块就中止运行。单位是像素。当前未使用，见 check_abort 的 TODO
+    # 点击前用 UIA 从该点取元素、向上走父节点，核对是不是点到了目标控件。log 只记不拦，on 拦，off 关掉。
+    element_hit: Literal["off", "log", "on"] = "log"
+    # Windows 急停键。esc 在 yuanji 正在操作时按 Esc 停下。off 关掉。监听失败时仍继续输入。
+    stop_key: str = "esc"
+    # Windows 截图。screen 抓主屏（默认）。auto 在前台未遮挡时裁剪，否则 PrintWindow，再否则裁剪并标 occluded_possible。
+    # window 总是走窗口路径。默认保持 screen，等 WAA 验证后再考虑改成 auto。
+    capture: Literal["screen", "auto", "window"] = "screen"
     min_confidence: float = Field(0.5, ge=0, le=1)  # 分类器置信度低于这个就停。--min-confidence 优先
     steps: int = Field(100, ge=1)  # 一轮最多走多少步。--steps 优先
     delay: float = Field(2.0, ge=0)  # 每一步做完后等待的秒数。--delay 优先
@@ -92,12 +98,24 @@ class Settings(BaseSettings):
     waa_image_digest: str | None = Field(None, validation_alias="WAA_IMAGE_DIGEST")  # 基础镜像摘要。写入 run.json
     openai_api_key: str | None = Field(None, validation_alias="OPENAI_API_KEY")  # 官方 OpenAI 端点的密钥。别的端点不读它
 
-    @field_validator("writer_api", "icon_captioner", "icon_layout", mode="before")
+    @field_validator("writer_api", "icon_captioner", "icon_layout", "element_hit", "capture", mode="before")
     @classmethod
     def _lower_choice(cls, value: object) -> object:
         if isinstance(value, str):
             return value.strip().lower()
         return value
+
+    @field_validator("stop_key", mode="before")
+    @classmethod
+    def _stop_key(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        key = value.strip().lower()
+        if key in ("esc", "escape"):
+            return "esc"
+        if key in ("off", "none", "false", "0"):
+            return "off"
+        raise ValueError("CLICKER_STOP_KEY must be esc or off")
 
     @model_validator(mode="after")
     def _trim_writer_base_url(self) -> Settings:

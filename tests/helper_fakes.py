@@ -40,20 +40,35 @@ class FakeDesktop:
     def __init__(self, front: str = "notepad.exe") -> None:
         self.front = front
         self.calls: list[tuple] = []
-        self.corner = False
+        self.abort = False
 
     def frontmost_app_and_pid(self):
         return self.front, 42
 
+    def app_at(self, point):
+        return getattr(self, "at_point", self.front), 42
+
     def check_abort(self):
-        if self.corner:
-            raise Abort("mouse in top-left corner")
+        if self.abort:
+            raise Abort("stopped by the user (Esc)")
 
     def abort_hint(self):
-        return "the corner"
+        return "Esc"
 
-    def click_at(self, point, button="left", count=1, modifier=None):
+    def arm_abort(self):
+        return None
+
+    def disarm_abort(self):
+        return None
+
+    def stop_warning(self):
+        return None
+
+    def click_at(self, point, button="left", count=1, modifier=None, app=None, ref=None):
         self.calls.append(("click_at", point, button, count))
+
+    def drag(self, start, end):
+        self.calls.append(("drag", start, end))
 
     def press(self, key, command=False):
         self.calls.append(("press", key, command))
@@ -87,5 +102,8 @@ class FakeDesktop:
         self.calls.append(("ax_set_value", ref, text))
         return True
 
-    def screenshot(self):
+    def screenshot(self, app=None, window_only=False):
         return "pixels"
+
+    def capture_info(self):
+        return getattr(self, "capture", None)

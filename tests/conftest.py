@@ -122,7 +122,7 @@ def no_real_machine(monkeypatch):
     move the pointer, press a key, run AppleScript (which opens apps and URLs), capture the
     screen, open a file, or act on another app's accessibility element refuses here, so a test
     that forgot to patch one fails instead of taking over the machine. A test that needs one
-    patches it itself, after this. The pointer reads as mid-screen, never the abort corner.
+    patches it itself, after this. The pointer reads as mid-screen.
     """
 
     def refuse(what: str):
@@ -142,6 +142,16 @@ def no_real_machine(monkeypatch):
     for name in (
         "_send",
         "_move",
+        "_window_from_point",
+        "_input_desktop_name",
+        "_process_integrity",
+        "_element_from_point",
+        "_open_stop_events",
+        "_print_window",
+        "_dwm_bounds",
+        "_grab_screen",
+        "_owned_popups",
+        "_foreground_hwnd",
         "screenshot",
         "activate",
         "open_url",
@@ -172,6 +182,17 @@ def no_real_machine(monkeypatch):
     ):
         monkeypatch.setattr(windows_session.WindowsSession, name, staticmethod(refuse(f"windows_session.{name}")))
     monkeypatch.setattr(windows.WindowsDesktop, "mouse_location", staticmethod(lambda: (500.0, 500.0)))
+    # Integrity and click-target checks talk to Win32; tests of input events patch the send path
+    # and need these to stay quiet, the way the pointer reads as mid-screen.
+    monkeypatch.setattr(windows.WindowsDesktop, "_guard_input", staticmethod(lambda point=None: None))
+    monkeypatch.setattr(windows.WindowsDesktop, "_assert_click_point", staticmethod(lambda *args, **kwargs: None))
+    monkeypatch.setattr(windows.WindowsDesktop, "_arm_stop", staticmethod(lambda rearm=True: None))
+    monkeypatch.setattr(windows.WindowsDesktop, "_stop_signaled", staticmethod(lambda: False))
+    windows.WindowsDesktop._owned_keys.clear()
+    windows.WindowsDesktop._owned_buttons.clear()
+    windows.WindowsDesktop._stop_warning = None
+    windows.WindowsDesktop._stop_proc = None
+    windows.WindowsDesktop._stop_handles = None
 
     # The browser backend: no Chrome and no process of any kind, nothing over CDP, and no
     # connection except to a server on this machine that the test started itself.
@@ -200,6 +221,7 @@ def no_real_machine(monkeypatch):
     monkeypatch.setattr(parse_caption.Captioner, "load_model", staticmethod(refuse_model("the icon captioner")))
     monkeypatch.setattr(parse_name_icons, "load_model", refuse_model("the Qwen icon namer"))
     monkeypatch.setattr(parse_ocr.Ocr, "_engine", staticmethod(refuse_model("the OCR engine")))
+
 
 @pytest.fixture
 def fake_models(monkeypatch):
@@ -316,7 +338,6 @@ WRITER_ENV = (
     "CLICKER_HANDOFFS",
     "CLICKER_MAX_OPTIONS",
     "CLICKER_MIN_OCR_CONFIDENCE",
-    "CLICKER_ABORT_CORNER_PX",
     "CLICKER_BROWSER",
     "CLICKER_EMAIL",
     "TYPESAFE_API_KEY",

@@ -15,9 +15,15 @@ No permission prompt is needed. What differs from macOS:
 - An app is its process: `activate` matches the executable name exactly (`notepad.exe`), or a
   known browser by its product name (`Google Chrome` is `chrome.exe`). Window titles never count.
 - A click reads the cursor back first, and refuses to press, ending the run, when the cursor did
-  not reach the target (a UAC prompt or the lock screen has the input).
+  not reach the target. UAC and the lock screen are also refused by checking that the input
+  desktop is still `Default`, which does not need to read the mouse.
+- Press Esc while yuanji-computer-use is driving the machine to stop the run. Ctrl-C in the
+  terminal still works. The old top-left-corner abort is gone: a child session cannot read the
+  cursor.
 - The browser URL is read off the address bar, which Chrome and Edge show without the scheme.
-- Only the primary monitor is captured. Command-[ (back) is Alt-Left.
+- Only the primary monitor is captured. Command-[ (back) is Alt-Left. `CLICKER_CAPTURE=auto` or
+  `window` captures a window (PrintWindow, then a crop) and pastes it onto a primary-sized
+  canvas so coordinates stay the same; the default stays `screen` until that path is validated.
 - `clicker session "the goal"` runs jev in a child session so the console desktop stays usable.
   See [the isolated session](windows-session.md). It needs Pro, Enterprise, or Education.
 - When a policy blocks the installed `clicker.exe`, run `uv run python -m yuanji_computer_use`

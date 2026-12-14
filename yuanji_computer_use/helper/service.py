@@ -27,7 +27,7 @@ from pathlib import Path
 from .. import config
 from ..actions import ActionPerformer, Context
 from ..llm.writer import Writer
-from ..models import Abort, Item, Missed, Screen
+from ..models import Abort, Forbidden, Item, Missed, Screen
 from ..parse.runtime import Runtime
 from ..perception.pipeline import Capture, Perceiver
 from ..platforms.adapter import current, desktop, using
@@ -146,8 +146,12 @@ class Service:
             desk = True
             heard = reporting_actions(progress) if progress is not None else contextlib.nullcontext()
             with using(GuardedDesktop(current(), caller.gate, cancel)), heard:
-                return fn(caller, **args)
-        except Denied as e:
+                desktop.arm_abort()
+                try:
+                    return fn(caller, **args)
+                finally:
+                    desktop.disarm_abort()
+        except (Denied, Forbidden) as e:
             raise ToolFailure("forbidden", str(e)) from None
         except Abort as e:
             raise ToolFailure("aborted", str(e) or "aborted") from None
@@ -218,9 +222,9 @@ class Service:
 
     # ------------------------------------------------------------ looking
 
-    def _see(self, goal: str) -> dict:
+    def _see(self, goal: str, app: str = "", window_only: bool = False) -> dict:
         tuned = config.Config.settings()
-        screen = Capture.capture(browser=tuned.browser)
+        screen = Capture.capture(browser=tuned.browser, target=app or None, window_only=window_only)
         items = Perceiver.perceive(screen, tuned.max_options, goal)
         look = Look(secrets.token_hex(4), screen, items)
         self._look = look
@@ -240,10 +244,15 @@ class Service:
             ],
             "coordinates": f"screen points; the picture is in capture pixels, at scale {screen.scale} pixels per point",
         }
+        info = desktop.capture_info()
+        if info:
+            data["capture"] = info
+            if info.get("occluded_possible"):
+                data["warning"] = "the window may have been covered; the picture may show another window"
         return {"data": data, "image": Service._png(shot)}
 
-    def _inspect_screen(self, caller: Caller, goal: str = "") -> dict:
-        return self._see(goal)
+    def _inspect_screen(self, caller: Caller, goal: str = "", app: str = "", window_only: bool = False) -> dict:
+        return self._see(goal, app=app, window_only=window_only)
 
     def _get_app_state(self, caller: Caller, app: str = "") -> dict:
         if app and not desktop.activate(app):
@@ -274,6 +283,7 @@ class Service:
         y: float | None = None,
         button: str = "left",
         count: int = 1,
+        app: str = "",
     ) -> dict:
         if button not in ("left", "right") or count not in (1, 2):
             raise ToolFailure("invalid_arguments", "button is left or right, and count is 1 or 2")
@@ -290,7 +300,7 @@ class Service:
         else:
             raise ToolFailure("invalid_arguments", "give an element with its state_id, or x and y")
         try:
-            desktop.click_at(point, button=button, count=count)
+            desktop.click_at(point, button=button, count=count, app=app or None)
         except Missed as e:
             raise ToolFailure("missed", str(e)) from None
         return self._acted(f"{button} click x{count} at {point}")
