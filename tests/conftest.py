@@ -146,6 +146,7 @@ def no_real_machine(monkeypatch):
         "_input_desktop_name",
         "_process_integrity",
         "_element_from_point",
+        "_open_stop_events",
         "screenshot",
         "activate",
         "open_url",
@@ -180,6 +181,13 @@ def no_real_machine(monkeypatch):
     # and need these to stay quiet, the way the pointer reads as mid-screen.
     monkeypatch.setattr(windows.WindowsDesktop, "_guard_input", staticmethod(lambda point=None: None))
     monkeypatch.setattr(windows.WindowsDesktop, "_assert_click_point", staticmethod(lambda *args, **kwargs: None))
+    monkeypatch.setattr(windows.WindowsDesktop, "_arm_stop", staticmethod(lambda rearm=True: None))
+    monkeypatch.setattr(windows.WindowsDesktop, "_stop_signaled", staticmethod(lambda: False))
+    windows.WindowsDesktop._owned_keys.clear()
+    windows.WindowsDesktop._owned_buttons.clear()
+    windows.WindowsDesktop._stop_warning = None
+    windows.WindowsDesktop._stop_proc = None
+    windows.WindowsDesktop._stop_handles = None
 
     # The browser backend: no Chrome and no process of any kind, nothing over CDP, and no
     # connection except to a server on this machine that the test started itself.

@@ -14,6 +14,7 @@ from __future__ import annotations
 import ctypes
 import functools
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,14 @@ from PIL import Image, ImageGrab
 
 from ..models import Abort, AxNode, ElementState, Field, Forbidden, Missed
 from .ax_walk import AX_PRESS, AxAttrs, AxFacts, AxWalk, Frame
+from .stop_listener import (
+    STATUS_FILE,
+    owned_after_key,
+    owned_after_mouse,
+    release_mouse_flag,
+    should_install_listener,
+    stop_vk,
+)
 from .uia_patterns import OPERATION_PATTERN, PATTERN_IDS
 from .uia_roles import CONTROL_TYPE_TO_ROLE as CONTROL_TYPE_TO_ROLE
 from .uia_roles import Roles
@@ -169,6 +178,12 @@ class WindowsDesktop:
 
     _integrity_cache: tuple[int, str | None] | None = None
     _element_hit_notes: ClassVar[list[str]] = []
+    _marker_value: ClassVar[int | None] = None
+    _owned_keys: ClassVar[set[int]] = set()
+    _owned_buttons: ClassVar[set[int]] = set()
+    _stop_proc: ClassVar[subprocess.Popen | None] = None
+    _stop_warning: ClassVar[str | None] = None
+    _stop_handles: ClassVar[tuple | None] = None
 
     @staticmethod
     def exe_stem(name: str) -> str:
@@ -247,20 +262,46 @@ class WindowsDesktop:
         return user32
 
     @staticmethod
+    def input_marker() -> int:
+        """A per-process value stamped on `dwExtraInfo` so the Esc listener ignores our own keys."""
+        if WindowsDesktop._marker_value is None:
+            WindowsDesktop._marker_value = secrets.randbits(32) or 1
+        return WindowsDesktop._marker_value
+
+    @staticmethod
+    def _track(event: _Input) -> None:
+        """Remember keys and buttons this process has down, so a stop lifts only those."""
+        if event.type == INPUT_KEYBOARD:
+            WindowsDesktop._owned_keys = set(
+                owned_after_key(frozenset(WindowsDesktop._owned_keys), int(event.u.ki.wVk), int(event.u.ki.dwFlags))
+            )
+        elif event.type == INPUT_MOUSE:
+            WindowsDesktop._owned_buttons = set(
+                owned_after_mouse(frozenset(WindowsDesktop._owned_buttons), int(event.u.mi.dwFlags))
+            )
+
+    @staticmethod
     def _send(event: _Input) -> None:
         """One synthetic event, then the same pause macOS leaves. A blocked event (a UAC prompt or the
         lock screen has the input desktop) raises rather than going missing."""
+        WindowsDesktop._track(event)
         if WindowsDesktop._user32().SendInput(1, ctypes.byref(event), ctypes.sizeof(_Input)) != 1:
             raise ctypes.WinError(ctypes.get_last_error())
         time.sleep(EVENT_GAP)
 
     @staticmethod
     def _key(vk: int = 0, scan: int = 0, flags: int = 0) -> _Input:
-        return _Input(type=INPUT_KEYBOARD, u=_InputUnion(ki=_KeyboardInput(wVk=vk, wScan=scan, dwFlags=flags)))
+        return _Input(
+            type=INPUT_KEYBOARD,
+            u=_InputUnion(ki=_KeyboardInput(wVk=vk, wScan=scan, dwFlags=flags, dwExtraInfo=WindowsDesktop.input_marker())),
+        )
 
     @staticmethod
     def _mouse(flags: int, data: int = 0) -> _Input:
-        return _Input(type=INPUT_MOUSE, u=_InputUnion(mi=_MouseInput(mouseData=data & 0xFFFFFFFF, dwFlags=flags)))
+        return _Input(
+            type=INPUT_MOUSE,
+            u=_InputUnion(mi=_MouseInput(mouseData=data & 0xFFFFFFFF, dwFlags=flags, dwExtraInfo=WindowsDesktop.input_marker())),
+        )
 
     @staticmethod
     def mouse_location() -> tuple[float, float]:
@@ -274,15 +315,173 @@ class WindowsDesktop:
 
             if WindowsSession.session_cancelled():
                 raise Abort("the session was cancelled")
+            return
+        if WindowsDesktop._stop_signaled():
+            WindowsDesktop._release_owned()
+            raise Abort("stopped by the user (Esc)")
 
     @staticmethod
     def abort_hint() -> str:
-        return "Ctrl-C"
+        from ..config import Config
+
+        return "Esc" if Config.settings().stop_key != "off" else "Ctrl-C"
+
+    @staticmethod
+    def arm_abort() -> None:
+        WindowsDesktop._arm_stop(rearm=True)
+
+    @staticmethod
+    def disarm_abort() -> None:
+        WindowsDesktop._set_armed(False)
+
+    @staticmethod
+    def stop_warning() -> str | None:
+        return WindowsDesktop._stop_warning
+
+    @staticmethod
+    def listener_command() -> list[str]:
+        """The Esc-listener child. A frozen `clicker.exe` has no Python `-m`, so it restarts itself."""
+        from ..config import Config
+        from .stop_listener import listener_command as argv_for_listener
+
+        vk = stop_vk(Config.settings().stop_key) or VK["escape"]
+        return argv_for_listener(
+            sys.executable, bool(getattr(sys, "frozen", False)), os.getpid(), WindowsDesktop.input_marker(), vk
+        )
+
+    @staticmethod
+    def _kernel32():
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.CreateEventW.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_wchar_p)
+        kernel.CreateEventW.restype = ctypes.c_void_p
+        kernel.SetEvent.argtypes = (ctypes.c_void_p,)
+        kernel.SetEvent.restype = ctypes.c_int
+        kernel.ResetEvent.argtypes = (ctypes.c_void_p,)
+        kernel.ResetEvent.restype = ctypes.c_int
+        kernel.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
+        kernel.WaitForSingleObject.restype = ctypes.c_uint32
+        return kernel
+
+    @staticmethod
+    def _open_stop_events() -> tuple:
+        if WindowsDesktop._stop_handles is not None:
+            return WindowsDesktop._stop_handles
+        from .stop_listener import event_names
+
+        kernel = WindowsDesktop._kernel32()
+        handles = tuple(kernel.CreateEventW(None, True, False, name) for name in event_names(os.getpid()))
+        if not all(handles):
+            raise ctypes.WinError(ctypes.get_last_error())
+        WindowsDesktop._stop_handles = handles
+        return handles
+
+    @staticmethod
+    def _stop_signaled() -> bool:
+        handles = WindowsDesktop._stop_handles
+        if not handles:
+            return False
+        return WindowsDesktop._kernel32().WaitForSingleObject(handles[0], 0) == 0
+
+    @staticmethod
+    def _set_armed(armed: bool) -> None:
+        handles = WindowsDesktop._stop_handles
+        if not handles:
+            return
+        kernel = WindowsDesktop._kernel32()
+        if armed:
+            kernel.SetEvent(handles[1])
+        else:
+            kernel.ResetEvent(handles[1])
+
+    @staticmethod
+    def _pulse_rearm() -> None:
+        handles = WindowsDesktop._stop_handles
+        if not handles:
+            return
+        WindowsDesktop._kernel32().SetEvent(handles[2])
+
+    @staticmethod
+    def _write_stop_status(text: str) -> None:
+        try:
+            from ..helper.home import Home
+
+            path = Home.root() / STATUS_FILE
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        except OSError:
+            return
+
+    @staticmethod
+    def _note_stop_warning(message: str) -> None:
+        WindowsDesktop._stop_warning = message
+        print(f"warning: {message}", flush=True)
+        WindowsDesktop._write_stop_status(message)
+
+    @staticmethod
+    def _note_stop_ok() -> None:
+        WindowsDesktop._stop_warning = None
+        WindowsDesktop._write_stop_status("ok")
+
+    @staticmethod
+    def _ensure_stop_listener(vk: int) -> None:
+        proc = WindowsDesktop._stop_proc
+        if proc is not None and proc.poll() is None:
+            WindowsDesktop._note_stop_ok()
+            return
+        if proc is not None:
+            WindowsDesktop._note_stop_warning("Esc listener exited; input continues")
+            WindowsDesktop._stop_proc = None
+        WindowsDesktop._open_stop_events()
+        spawned = subprocess.Popen(
+            WindowsDesktop.listener_command(),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        WindowsDesktop._stop_proc = spawned
+        time.sleep(0.05)
+        if spawned.poll() is not None:
+            WindowsDesktop._stop_proc = None
+            raise OSError("the Esc listener exited at once")
+        WindowsDesktop._note_stop_ok()
+
+    @staticmethod
+    def _arm_stop(rearm: bool = True) -> None:
+        """Start the Esc listener if needed, arm it, and reinstall its hook. Fail open on errors."""
+        from ..config import Config
+
+        vk = stop_vk(Config.settings().stop_key)
+        if not should_install_listener(os.environ.get("JEV_SESSION") == "1", vk):
+            return
+        try:
+            WindowsDesktop._ensure_stop_listener(vk or VK["escape"])
+            WindowsDesktop._set_armed(True)
+            if rearm:
+                WindowsDesktop._pulse_rearm()
+        except Exception as e:
+            WindowsDesktop._note_stop_warning(f"Esc listener did not start ({e}); input continues")
+
+    @staticmethod
+    def _release_owned() -> None:
+        """Lift only keys and buttons this process pressed and has not released."""
+        keys = list(WindowsDesktop._owned_keys)
+        buttons = list(WindowsDesktop._owned_buttons)
+        WindowsDesktop._owned_keys.clear()
+        WindowsDesktop._owned_buttons.clear()
+        for vk in keys:
+            flags = KEYEVENTF_KEYUP | (KEYEVENTF_EXTENDEDKEY if vk in EXTENDED_KEYS else 0)
+            with suppress(Exception):
+                WindowsDesktop._send(WindowsDesktop._key(vk=vk, flags=flags))
+        for down in buttons:
+            with suppress(Exception):
+                WindowsDesktop._send(WindowsDesktop._mouse(release_mouse_flag(down)))
 
     @staticmethod
     def _begin_input() -> None:
-        """Drop the per-call integrity cache so the next guard looks again."""
+        """Drop the per-call integrity cache so the next guard looks again, and arm the Esc stop."""
         WindowsDesktop._integrity_cache = None
+        WindowsDesktop.arm_abort()
+        WindowsDesktop.check_abort()
 
     @staticmethod
     def _own_integrity() -> int | None:
@@ -503,7 +702,9 @@ class WindowsDesktop:
         mode = Config.settings().element_hit
         if mode == "off":
             return
-        miss = element_hit_reason(WindowsDesktop._element_chain(WindowsDesktop._element_from_point(point)), WindowsDesktop._element_chain(ref))
+        miss = element_hit_reason(
+            WindowsDesktop._element_chain(WindowsDesktop._element_from_point(point)), WindowsDesktop._element_chain(ref)
+        )
         if not miss:
             return
         if mode == "on":
@@ -643,10 +844,15 @@ class WindowsDesktop:
 
     @staticmethod
     def type_text(text: str) -> None:
+        """One character at a time, checking abort between characters, never between down and up."""
         WindowsDesktop._begin_input()
         WindowsDesktop._guard_input()
-        for unit, flags in WindowsDesktop.unicode_events(text):
-            WindowsDesktop._send(WindowsDesktop._key(scan=unit, flags=flags))
+        events = WindowsDesktop.unicode_events(text)
+        for i in range(0, len(events), 2):
+            WindowsDesktop.check_abort()
+            WindowsDesktop._send(WindowsDesktop._key(scan=events[i][0], flags=events[i][1]))
+            if i + 1 < len(events):
+                WindowsDesktop._send(WindowsDesktop._key(scan=events[i + 1][0], flags=events[i + 1][1]))
 
     @staticmethod
     def clear_field() -> None:

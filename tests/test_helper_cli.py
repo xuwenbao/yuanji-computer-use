@@ -98,3 +98,13 @@ def test_status_says_which_keys_are_missing(capsys, monkeypatch, tmp_path):
 
 def test_status_sees_the_official_writer(capsys, monkeypatch, tmp_path):
     assert "writer: openai" in _status(capsys, monkeypatch, tmp_path, "OPENAI_API_KEY=sk-x\n")
+
+
+def test_status_names_the_esc_listener(capsys, monkeypatch, tmp_path):
+    out = _status(capsys, monkeypatch, tmp_path, "")
+    assert "stop_key: esc" in out
+    assert "stop_listener: not started" in out
+    (tmp_path / "home" / "stop-listener.txt").write_text("Esc listener exited; input continues", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        cli.main(["status"])
+    assert "stop_listener: Esc listener exited; input continues" in capsys.readouterr().out

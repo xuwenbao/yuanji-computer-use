@@ -49,6 +49,23 @@ def module_file(name: str) -> Path | None:
     return None
 
 
+def test_stop_listener_imports_nothing_but_the_standard_library():
+    """The Esc child must start without pywin32, PIL, or the rest of jev."""
+    tree = ast.parse((PACKAGE / "platforms" / "stop_listener.py").read_text())
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == "__future__":
+                continue
+            assert node.level == 0, "stop_listener imports another module of jev"
+            if node.module:
+                imported.add(node.module.split(".")[0])
+    assert imported <= sys.stdlib_module_names
+    assert imported <= {"ctypes", "sys"}
+
+
 def test_uia_roles_imports_nothing_but_the_standard_library():
     """The VM walk concatenates this file into a script that cannot import jev or anything installed."""
     tree = ast.parse((PACKAGE / "platforms" / "uia_roles.py").read_text())

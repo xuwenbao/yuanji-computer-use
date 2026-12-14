@@ -16,9 +16,9 @@
 
 ## 4. Esc stop
 
-- [ ] 4.1 ctypes listener process, named event, own-input marker, fail-open, do not swallow Esc
-- [ ] 4.2 Child session: hook on controller, cancel channel; release only owned keys
-- [ ] 4.3 Packaged entry point; `CLICKER_STOP_KEY`; status warning
+- [x] 4.1 ctypes listener process, named event, own-input marker, fail-open, do not swallow Esc
+- [x] 4.2 Child session: hook on controller, cancel channel; release only owned keys
+- [x] 4.3 Packaged entry point; `CLICKER_STOP_KEY`; status warning
 
 ## 5. Per-window screenshot
 

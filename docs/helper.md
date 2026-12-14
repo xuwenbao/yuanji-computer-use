@@ -50,8 +50,10 @@ as MSIX does not inherit `PATH`.
 
 The first call reads the bundled models and does not download them. `clicker status` prints this
 program's version, the path of the executable, the home directory, whether `models\` sits
-beside the executable, and whether `.env` holds `TYPESAFE_API_KEY` and a writer model. It prints
-names only, never a value.
+beside the executable, whether `.env` holds `TYPESAFE_API_KEY` and a writer model, and the Esc
+stop (`stop_key` / `stop_listener`). It prints names only, never a value. `CLICKER_STOP_KEY`
+is `esc` (default) or `off`. If the listener failed last time, `stop_listener` shows the
+warning; yuanji still sends input (fail open).
 
 WorkBuddy does not start a server from its `mcp.json` until the user trusts it: in WorkBuddy's
 MCP manager, under 我的 MCP, find yuanji-computer-use and click 信任. `clicker setup --host workbuddy --write` says so
@@ -124,5 +126,6 @@ with `aborted`. The writer is not given a way to ask the user; when it cannot co
 and the result says why.
 
 To stop a call mid-action on Windows, press Esc while yuanji-computer-use is driving the machine
-(ordinary Esc presses do nothing when it is not). Cancelling the call in the agent stops it at
-the next input. Closing the agent ends the process, and the call with it.
+(ordinary Esc presses do nothing when it is not). The key is not swallowed: the target app still
+sees it. Cancelling the call in the agent stops it at the next input. Closing the agent ends the
+process, and the call with it.

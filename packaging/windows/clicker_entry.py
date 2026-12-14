@@ -11,8 +11,6 @@ import os
 import sys
 from pathlib import Path
 
-from yuanji_computer_use.helper.cli import main
-
 
 def use_bundled_models(exe: Path, environ: dict[str, str] | None = None) -> bool:
     """Point the hub cache at `models` beside `exe` and stay offline, when that folder is there.
@@ -60,6 +58,17 @@ def capture_arguments(argv: list[str]) -> list[str] | None:
     return None
 
 
+def listener_arguments(argv: list[str]) -> list[str] | None:
+    """Arguments for the Esc-listener child, or None when `argv` is an ordinary jev command.
+
+    `stop_listener` reads parent pid, marker, and virtual key from `sys.argv`, so the
+    `stop-listener` word itself is not one of them.
+    """
+    if len(argv) > 1 and argv[1] == "stop-listener":
+        return [argv[0], *argv[2:]]
+    return None
+
+
 if __name__ == "__main__":
     if is_import_check(sys.argv):
         run_import_check()
@@ -71,4 +80,13 @@ if __name__ == "__main__":
 
         capture_main()
     else:
-        main()
+        listener = listener_arguments(sys.argv)
+        if listener is not None:
+            sys.argv = listener
+            from yuanji_computer_use.platforms.stop_listener import main as listener_main
+
+            listener_main()
+        else:
+            from yuanji_computer_use.helper.cli import main
+
+            main()

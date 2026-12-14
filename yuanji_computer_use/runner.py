@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import time
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
@@ -71,6 +72,7 @@ class Runner:
         log(f"run folder: {cfg.out}")
         if cfg.act:
             log(f"driving the machine. abort: {desktop.abort_hint()}.")
+            desktop.arm_abort()
 
         state = Session(cfg=cfg, log=log)
         started = time.time()
@@ -94,6 +96,9 @@ class Runner:
             state.outcome = f"aborted ({e or 'Ctrl-C'})"
             log(f"\n{state.outcome} after {len(state.history)} actions")
         finally:
+            if cfg.act:
+                with suppress(Exception):
+                    desktop.disarm_abort()
             started_up = Capture.startup_report()
             summary = {
                 "goal": cfg.goal,
@@ -120,6 +125,10 @@ class Runner:
                 "history": state.history,
                 "config": {k: str(v) for k, v in asdict(cfg).items()},
             }
+            warning = desktop.stop_warning()
+            if warning:
+                summary["stop_listener"] = warning
+                log(f"warning: {warning}")
             (cfg.out / "run.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
             log(f"{state.calls.line()}  handoffs {len(state.handoffs)}  questions {len(state.guidance.exchanges)}")
             log(f"startup: {Runner._startup_line(started_up)}")

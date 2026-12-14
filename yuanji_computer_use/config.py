@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     max_options: int = Field(255, ge=1, le=255)  # 交给分类器的选项上限。TypeSafe Choice 最多 255 个
     # 点击前用 UIA 从该点取元素、向上走父节点，核对是不是点到了目标控件。log 只记不拦，on 拦，off 关掉。
     element_hit: Literal["off", "log", "on"] = "log"
+    # Windows 急停键。esc 在 yuanji 正在操作时按 Esc 停下。off 关掉。监听失败时仍继续输入。
+    stop_key: str = "esc"
     min_confidence: float = Field(0.5, ge=0, le=1)  # 分类器置信度低于这个就停。--min-confidence 优先
     steps: int = Field(100, ge=1)  # 一轮最多走多少步。--steps 优先
     delay: float = Field(2.0, ge=0)  # 每一步做完后等待的秒数。--delay 优先
@@ -99,6 +101,18 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return value.strip().lower()
         return value
+
+    @field_validator("stop_key", mode="before")
+    @classmethod
+    def _stop_key(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        key = value.strip().lower()
+        if key in ("esc", "escape"):
+            return "esc"
+        if key in ("off", "none", "false", "0"):
+            return "off"
+        raise ValueError("CLICKER_STOP_KEY must be esc or off")
 
     @model_validator(mode="after")
     def _trim_writer_base_url(self) -> Settings:

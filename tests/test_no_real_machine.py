@@ -53,6 +53,7 @@ def test_the_pointer_reads_as_mid_screen_so_no_test_aborts_by_chance():
         lambda: windows.WindowsDesktop._input_desktop_name(),
         lambda: windows.WindowsDesktop._process_integrity(1),
         lambda: windows.WindowsDesktop._element_from_point((1.0, 1.0)),
+        lambda: windows.WindowsDesktop._open_stop_events(),
         lambda: windows.WindowsDesktop.screenshot(),
         lambda: windows.WindowsDesktop.ax_press(object()),
         lambda: windows.WindowsDesktop.ax_focus(object()),

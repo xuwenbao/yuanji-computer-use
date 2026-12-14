@@ -289,4 +289,12 @@ class Front:
             writer = "no"
         print(f"TYPESAFE_API_KEY: {'yes' if 'TYPESAFE_API_KEY' in names else 'no'}")
         print(f"writer: {writer}")
+        from ..platforms.stop_listener import STATUS_FILE, status_text
+
+        recorded = None
+        path = home.Home.root() / STATUS_FILE
+        if path.is_file():
+            recorded = path.read_text(encoding="utf-8").strip() or None
+        print(f"stop_key: {config.Config.settings().stop_key}")
+        print(f"stop_listener: {status_text(config.Config.settings().stop_key, recorded)}")
         return 0

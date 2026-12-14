@@ -55,6 +55,15 @@ class FakeDesktop:
     def abort_hint(self):
         return "Esc"
 
+    def arm_abort(self):
+        return None
+
+    def disarm_abort(self):
+        return None
+
+    def stop_warning(self):
+        return None
+
     def click_at(self, point, button="left", count=1, modifier=None, app=None, ref=None):
         self.calls.append(("click_at", point, button, count))
 

@@ -146,7 +146,11 @@ class Service:
             desk = True
             heard = reporting_actions(progress) if progress is not None else contextlib.nullcontext()
             with using(GuardedDesktop(current(), caller.gate, cancel)), heard:
-                return fn(caller, **args)
+                desktop.arm_abort()
+                try:
+                    return fn(caller, **args)
+                finally:
+                    desktop.disarm_abort()
         except (Denied, Forbidden) as e:
             raise ToolFailure("forbidden", str(e)) from None
         except Abort as e:

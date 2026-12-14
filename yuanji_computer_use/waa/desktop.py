@@ -355,6 +355,15 @@ class WAADesktop:
     def abort_hint(self) -> str:
         return "WAA's step limit, or Ctrl-C on its runner"
 
+    def arm_abort(self) -> None:
+        return None
+
+    def disarm_abort(self) -> None:
+        return None
+
+    def stop_warning(self) -> str | None:
+        return None
+
     def sleep_watching(self, seconds: float) -> None:
         """A pause between two inputs stays in their code. Any other is `WAIT`, its own action."""
         if seconds <= 0:

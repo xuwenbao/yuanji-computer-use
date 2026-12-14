@@ -23,6 +23,13 @@ def test_capture_proc_arguments_drop_the_dispatch_word():
         "chrome",
     ]
     assert entry.capture_arguments(["clicker.exe", "status"]) is None
+    assert entry.listener_arguments(["clicker.exe", "stop-listener", "1", "2", "27"]) == [
+        "clicker.exe",
+        "1",
+        "2",
+        "27",
+    ]
+    assert entry.listener_arguments(["clicker.exe", "status"]) is None
 
 
 def test_models_beside_the_exe_become_the_offline_cache(tmp_path):

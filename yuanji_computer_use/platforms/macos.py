@@ -125,6 +125,18 @@ class MacDesktop:
         return "Ctrl-C"
 
     @staticmethod
+    def arm_abort() -> None:
+        return None
+
+    @staticmethod
+    def disarm_abort() -> None:
+        return None
+
+    @staticmethod
+    def stop_warning() -> str | None:
+        return None
+
+    @staticmethod
     def sleep_watching(seconds: float) -> None:
         end = time.monotonic() + seconds
         while time.monotonic() < end:

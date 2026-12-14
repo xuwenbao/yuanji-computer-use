@@ -53,6 +53,14 @@ of JSON. The `type` is one of `task`, `log`, `progress`, `question`, `answer`, `
 `done`. A question from the run is printed on the controller; the reply you type is the
 answer. Cancelling aborts the run the same way Ctrl-C does.
 
+Esc is caught on the controller (the console session, where the physical keyboard is), not
+inside the child. The child (`JEV_SESSION=1`) installs no keyboard hook: `GetCursorPos` is
+denied there, and the hook would not see the keys you press. The controller arms the same
+listener yuanji uses on a normal desktop, and when Esc is pressed it sends `cancel` on the
+pipe. `check_abort` in the child then raises like any other session cancel. Ordinary Esc
+presses do nothing when yuanji is not driving the machine. `CLICKER_STOP_KEY=off` turns this
+off. If the listener fails to start, input continues and the run records a warning.
+
 ## Limits that the code does not work around
 
 - The clipboard is shared with the console session.
